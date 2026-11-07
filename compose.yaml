@@ -1,0 +1,72 @@
+# compose.yaml - raíz del repositorio (anime-tracer/)
+# Arranque: docker compose up --build
+# Los valores sensibles vienen del archivo .env (copia .env.example a .env).
+
+services:
+
+  # ---------- Base de datos ----------
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      # Los datos persisten aunque borres el contenedor
+      - db_data:/var/lib/postgresql/data
+      # Se ejecuta solo la PRIMERA vez, cuando el volumen está vacío
+      - ./backend/users-api/src/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # $$ para que Compose no lo interprete y lo evalúe el contenedor
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------- Servicio Node.js (usuarios, listas, progreso) ----------
+  users-api:
+    build: ./backend/users-api
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      # El host es el NOMBRE DEL SERVICIO ("db"), no localhost
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy   # espera a que Postgres esté listo
+    expose:
+      - "3000"                       # visible para otros contenedores, no para tu máquina
+
+  # ---------- Servicio Python/FastAPI (AniList y Gemini) ----------
+  anime-api:
+    build: ./backend/anime-api
+    restart: unless-stopped
+    environment:
+      PORT: 8000
+      JWT_SECRET: ${JWT_SECRET}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    expose:
+      - "8000"
+
+  # ---------- Frontend (SPA) ----------
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    expose:
+      - "80"
+
+  # ---------- Gateway: único punto de entrada ----------
+  gateway:
+    build: ./gateway
+    restart: unless-stopped
+    ports:
+      - "8080:80"                    # http://localhost:8080
+    depends_on:
+      - frontend
+      - users-api
+      - anime-api
+
+volumes:
+  db_data:
