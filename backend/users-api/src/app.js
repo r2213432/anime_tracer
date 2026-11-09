@@ -1,5 +1,7 @@
 import express from 'express';
+
 import { pool, checkConnection } from './db/pool.js';
+import authRoutes from './routes/auth.routes.js';
 
 
 const app = express();
@@ -7,6 +9,10 @@ const port = 3000;
 
 app.use(express.json())
 app.use(express.urlencoded({extended: true}))
+
+// Rutas de autenticación.
+// El gateway ya quitó el prefijo /api/users/, así que aquí se montan en "/".
+app.use('/', authRoutes);
 
 // Express
 app.get("/health", async (req, res) => {

@@ -66,3 +66,10 @@ Project for searching anime based on descriptions in natural language
     └── docs/
         ├── presentacion.pptx
         └── arquitectura.png
+
+### Pequeñas notas:
+Implementar en este orden:
+- users.repository.js (el SQL)
+- auth.controller.js (validación, hash, firma del JWT)
+- auth.middleware.js (verificación para el futuro)
+- frontend/src/auth.ts (fetch + localStorage)
