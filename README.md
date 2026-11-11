@@ -22,7 +22,7 @@ Project for searching anime based on descriptions in natural language
     │   ├── Dockerfile
     │   └── nginx.conf          # o un pequeño Express con http-proxy-middleware
     │
-    ├── services/
+    ├── backend/
     │   ├── users-api/          # Node.js + Express + PostgreSQL
     │   │   ├── Dockerfile
     │   │   ├── package.json

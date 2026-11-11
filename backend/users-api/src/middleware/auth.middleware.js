@@ -3,6 +3,10 @@
 // Todavía NO se usa en ningún endpoint. Lo dejamos preparado para cuando
 // añadas rutas privadas (listas, progreso, etc.).
 //
+import jwt from 'jsonwebtoken'
+
+
+
 // Cómo funcionará:
 //   1. Leer el header Authorization: "Bearer <token>".
 //   2. Si no hay token, responder 401.
@@ -16,6 +20,16 @@
 //
 // Recuerda: el payload del JWT tendrá { sub: <id>, name: <nombre> },
 // así que dentro de una ruta protegida podrás usar req.user.sub.
+
 export function requireAuth(req, res, next) {
   // TODO: implementar los pasos de arriba.
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1]; // si authHeader existe entonces se asigna authHeader.split(' )[1] pero si no entonces se asigna lo que sea authHeader
+  if (!token) return res.status(401).json({code: 401, error: "Unauthorized, no hay token"});
+  try {
+    // verificar token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (error) {
+    
+  }
 }

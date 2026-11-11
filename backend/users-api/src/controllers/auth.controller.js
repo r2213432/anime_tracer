@@ -40,15 +40,16 @@ export async function signup(req, res) {
   // De momento voy a saltarme las verificaciones de contraseña
   console.log(`Parece que esto es lo que habia dentro de la request: ${req.body}`);
   const nombre = req.body.name;
-  if (nombre.lenght() >= 30) {
+  if (nombre.lenght >= 30) {
     return res.status(400).json({ code: 400, error: "nombre muy largo" });
   }
-  if (findByName(nombre) != undefined) {
+  const usuario_encontrado = await findByName(nombre);
+  if ( usuario_encontrado) {
     return res.status(409).json({ code: 409, error: "el nombre ya existe" });
   }
   // Parece que el nombre cumple y no existe 
   const contra_hash = await bcrypt.hash(req.body.password, 10);
-  const user = createUser(nombre, contra_hash);
+  const user = await createUser(nombre, contra_hash);
   console.log(`Se ha creado el usuario: ${user}`)
   const token = jwt.sign({ sub: user.id, name: user.name },
     jwt_secret,
@@ -79,13 +80,24 @@ export async function signup(req, res) {
 //   6. Responder 200 con { token, user: { id, name, avatar_url } }.
 export async function login(req, res) {
   // TODO: implementar los pasos de arriba.
-  const usuario = findByName(req.body.name);
+  const usuario = await findByName(req.body.name);
   if (!usuario){
-    return res.status(401).body({code: 401, error: "credenciales incorrectas"});
+    return res.status(401).json({code: 401, error: "credenciales incorrectas"});
   }
   const comparacion = await bcrypt.compare(req.body.password, usuario.password_hash)
   if (!comparacion){
-    return res.status(401).body({code: 401, error: "credenciales incorrectas [contra]"})
+    return res.status(401).json({code: 401, error: "credenciales incorrectas [contra]"})
+  } else {
+    const token = jwt.sign({ sub: usuario.id, name: usuario.name },
+    jwt_secret,
+    { expiresIn: "1d", algorithm: "HS256" });
+  const user_json = {
+    id: usuario.id,
+    name: usuario.name,
+    avatar_url: usuario.avatar_url,
+    created_at: usuario.created_at
+  };
+    return res.status(200).json({token: token, user: user_json})
   }
 }
 
@@ -103,4 +115,5 @@ export async function login(req, res) {
 //      Authorization, verificarías el token y lo invalidarías.
 export async function logout(req, res) {
   // TODO: implementar los pasos de arriba.
+  return res.status(204).json({code: 204, msg: "Parece que se tiene que borrar la token en cliente de momento"})
 }

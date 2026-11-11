@@ -16,11 +16,17 @@ import { query } from "../db/pool.js";
 //
 // El índice users_name_lower_idx de init.sql hace que esta consulta sea rápida
 // y que "Ana" y "ana" se consideren el mismo usuario.
+/** 
+ * Busca un usuario por nombre 
+ * @param {string} name
+ * @returns {Promise<object|undefined>}
+*/
 export async function findByName(name) {
   // TODO: implementar la consulta y devolver la fila.
-  const resultado_query = query(`SELECT id, name, password_hash, avatar_url, created_at FROM users WHERE lower(name) = lower(${name}) `);
-  console.log(`Aqui deberia de estar el resultado de la query findByName: ${resultado_query}`);
-  return resultado_query;
+  const resultado_query = await query(`SELECT id, name, password_hash, avatar_url, created_at FROM users WHERE lower(name) = lower($1) `, [name]);
+  console.log("Aqui deberia de estar el resultado de la query findByName: ")
+  console.log(resultado_query);
+  return resultado_query.rows[0];
 }
 
 // Crea un usuario y devuelve solo los campos públicos.
@@ -34,7 +40,7 @@ export async function findByName(name) {
 // Nunca guardes la contraseña original en la base de datos.
 export async function createUser(name, passwordHash) {
   // TODO: implementar el INSERT y devolver la fila creada.
-  const user_creado = query(`insert INTO users (name, password_hash) VALUES (${name}, ${passwordHash}) RETURNING id, name, avatar_url, created_at`);
+  const user_creado = await query(`insert INTO users (name, password_hash) VALUES ($1, $2) RETURNING id, name, avatar_url, created_at`, [name, passwordHash]);
   console.log(`Usuario creado: ${user_creado}`)
-  return user_creado;
+  return user_creado.rows[0]
 }
