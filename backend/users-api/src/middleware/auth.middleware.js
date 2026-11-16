@@ -28,8 +28,10 @@ export function requireAuth(req, res, next) {
   if (!token) return res.status(401).json({code: 401, error: "Unauthorized, no hay token"});
   try {
     // verificar token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {algorithms: ['HS256']});
+    req.user = decoded;
+    next();
   } catch (error) {
-    
+    return res.status(401).json({code: 401, error: "token invalido"})
   }
 }

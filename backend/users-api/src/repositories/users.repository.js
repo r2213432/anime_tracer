@@ -25,7 +25,7 @@ export async function findByName(name) {
   // TODO: implementar la consulta y devolver la fila.
   const resultado_query = await query(`SELECT id, name, password_hash, avatar_url, created_at FROM users WHERE lower(name) = lower($1) `, [name]);
   console.log("Aqui deberia de estar el resultado de la query findByName: ")
-  console.log(resultado_query);
+  console.log(resultado_query.rows[0]);
   return resultado_query.rows[0];
 }
 
@@ -41,6 +41,6 @@ export async function findByName(name) {
 export async function createUser(name, passwordHash) {
   // TODO: implementar el INSERT y devolver la fila creada.
   const user_creado = await query(`insert INTO users (name, password_hash) VALUES ($1, $2) RETURNING id, name, avatar_url, created_at`, [name, passwordHash]);
-  console.log(`Usuario creado: ${user_creado}`)
+  console.log(`Usuario creado: ${user_creado.rows[0]}`)
   return user_creado.rows[0]
 }

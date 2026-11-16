@@ -3,9 +3,11 @@ import express from 'express';
 import { pool, checkConnection } from './db/pool.js';
 import authRoutes from './routes/auth.routes.js';
 
-
+if (!process.env.PORT) {
+  throw new Error("Falta la variable de entorno PORT");
+}
 const app = express();
-const port = 3000;
+const port = process.env.PORT;
 
 app.use(express.json())
 app.use(express.urlencoded({extended: true}))
