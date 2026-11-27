@@ -1,16 +1,14 @@
 // services/users-api/src/db/pool.js
 // Un único Pool para todo el servicio: se crea una vez al arrancar y se reutiliza.
 import pg from "pg";
+import { config } from "../config.js";
 
 // "pg" es un paquete CommonJS, por eso se importa por defecto y se extrae Pool
 const { Pool } = pg;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("Falta la variable de entorno DATABASE_URL");
-}
-
+// La URL viene de config.js, que ya garantiza que existe.
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: config.databaseUrl,
   max: 10,                        // conexiones simultáneas como máximo
   idleTimeoutMillis: 30_000,      // cierra conexiones inactivas tras 30 s
   connectionTimeoutMillis: 5_000, // falla si no consigue conexión en 5 s

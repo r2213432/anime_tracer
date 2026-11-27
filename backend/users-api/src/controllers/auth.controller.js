@@ -16,39 +16,23 @@
 import { findByName, createUser } from "../repositories/users.repository.js";
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
+import { config } from "../config.js";
 
-if (!process.env.JWT_SECRET) {
-  throw new Error("Falta la variable de entorno JWT_SECRET");
-}
-const jwt_secret = process.env.JWT_SECRET;
+// El secreto y la expiración vienen de config.js (la misma fuente que usa
+// auth.middleware.js para verificar), así que firma y verificación coinciden.
+const jwt_secret = config.jwtSecret;
 
 // ---------------------------------------------------------------------------
-// Helpers compartidos por signup y login (para no repetir código).
+// Helpers compartidos por signup y login.
 // ---------------------------------------------------------------------------
 
-// Construye la respuesta de autenticación: { token, user }.
-//
-// Propósito: signup y login terminan igual (firmar el JWT y devolver los datos
-// públicos del usuario). Si algún día cambias la expiración, el payload o los
-// campos públicos, solo tendrás que tocarlo aquí.
-//
-// Recibe: la fila del usuario tal como la devuelve el repositorio.
-// Devuelve: { token, user } donde user NO incluye password_hash.
-//
-// Pasos sugeridos:
-//   1. Firmar el JWT con el mismo payload, secreto, algoritmo y expiración
-//      que usas ahora en los dos controladores.
-//   2. Armar el objeto user con solo los campos públicos
-//      (id, name, avatar_url, created_at).
-//   3. Devolver ambos. El controlador solo pone el status y llama a res.json.
-//
-// Pista: tanto signup (201) como login (200) acabarían con una sola línea
-// parecida a: res.status(X).json(construirAuthResponse(user))
+// Construye { token, user } para signup y login (hecho).
+// Consejo: la expiración y los campos públicos se cambian solo aquí. Ojo con
+// expiresIn: un string lleva unidad ("7d", "1h"); un número son SEGUNDOS.
 function construirAuthResponse(user) {
-  // TODO: implementar los pasos de arriba.
   const token = jwt.sign({ sub: user.id, name: user.name },
     jwt_secret,
-    { expiresIn: "7d", algorithm: "HS256" });
+    { expiresIn: config.jwtExpiresIn, algorithm: "HS256" });
   const user_json = {
     id: user.id,
     name: user.name,
@@ -58,18 +42,12 @@ function construirAuthResponse(user) {
   return { token: token, user: user_json }
 }
 
-// (Opcional) Valida el body de signup y login y dice qué falló.
-//
-// Propósito: las comprobaciones "hay body, hay name, es string, hay password,
-// es string" se repiten casi idénticas en los dos controladores.
-//
-// Idea: devolver un mensaje de error (string) si algo falla, o null si todo
-// está bien. Cada controlador hace: const error = validar(req.body); si hay
-// error -> 400. Los límites de longitud (3-30 el nombre, 8+ la contraseña)
-// pueden ir solo en signup, porque en login basta con que sean strings.
-// Esto es lo que te permitiría tener un único código 400 coherente.
+// Valida que el body tenga name y password como strings (hecho).
+// Devuelve un mensaje de error o null. Los límites de longitud viven solo en
+// signup. Consejo: si añades más reglas de formato (p. ej. caracteres
+// permitidos en el nombre), ponlas aquí o en un helper, no copiadas en cada
+// controlador.
 function validarCredenciales(body) {
-  // TODO: implementar según la idea de arriba.
   if (!body) return "no hay cuerpo en la request"
   if (!body.name) return "no hay nombre en la request"
   if (!body.password) return "no hay una contraseña en la request"
@@ -78,37 +56,33 @@ function validarCredenciales(body) {
   return null
 }
 
+function normalizarNombre(nombre){
+  return nombre.trim()
+}
+
 // POST /signup
 // Body esperado: { "name": string, "password": string }
 //
-// Pasos sugeridos:
-//   1. Validar que name y password llegan y tienen una longitud razonable
-//      (por ejemplo: name entre 3 y 30 caracteres, password mínimo 8).
-//      Si no, responder 400.
-//   2. Comprobar con findByName si el nombre ya existe.
-//      Si existe, responder 409.
-//   3. Hashear la contraseña con bcryptjs ANTES de guardarla.
-//      Pista: const passwordHash = await bcrypt.hash(password, 10);
-//   4. Crear el usuario con createUser(name, passwordHash).
-//   5. Firmar un JWT para dejarlo logueado automáticamente (opcional).
-//      Pista: jwt.sign({ sub: user.id, name: user.name },
-//                       process.env.JWT_SECRET,
-//                       { expiresIn: "7d", algorithm: "HS256" });
-//   6. Responder 201 con { token, user } (sin password_hash).
+// Hecho: validación del body y longitudes, trim del nombre, 409 por duplicado
+// (también la carrera, con el código 23505), hash con bcrypt y respuesta 201.
+// Los errores inesperados (findByName, bcrypt.hash) los recoge el middleware
+// de errores de app.js: Express 5 reenvía lo que lance una función async.
+//
+// Pendiente:
+//   - Ese middleware tiene un bug (ver app.js). Mientras no lo arregles, un
+//     fallo de base de datos aquí no devolverá tu JSON de 500.
+//   - Consejo: bcrypt solo usa los primeros 72 BYTES de la contraseña. Tu
+//     máximo de 50 caracteres es razonable, pero con tildes o emojis 50
+//     caracteres pueden superar 72 bytes; no es grave, solo tenlo presente.
 export async function signup(req, res) {
-  // TODO: implementar los pasos de arriba.
-  // De momento voy a saltarme las verificaciones de contraseña
   const error_validacion = validarCredenciales(req.body);
   if (error_validacion) return res.status(400).json({code: 400, error: `${error_validacion}`})
-  console.log(`Parece que esto es lo que habia dentro de la request:`);
-  console.log(req.body)
   if (req.body.password.length > 50) return res.status(400).json({ code: 400, error: "contraseña muy larga" });
   if (req.body.password.length < 8) return res.status(400).json({ code: 400, error: "contraseña muy corta" });
 
-  const nombre = req.body.name.trim();
+  const nombre = normalizarNombre(req.body.name);
   if (nombre.length > 30) return res.status(400).json({ code: 400, error: "nombre muy largo" });
   if (nombre.length < 3) return res.status(400).json({ code: 400, error: "nombre muy corto (ten cuidado con los espacios)" });
-  
   const usuario_encontrado = await findByName(nombre);
   if (usuario_encontrado) return res.status(409).json({ code: 409, error: "el nombre ya existe" });
   
@@ -119,11 +93,9 @@ export async function signup(req, res) {
     user = await createUser(nombre, contra_hash);
   } catch (error) {
     if (error.code === "23505") return res.status(409).json({code: 409, error: `Parece que ha habido carrera de inserts en signup`});
-    console.log(`Parece que ha fallado algo a la hora de crear un usuario:\n${error}`)
+    console.error(`Parece que ha fallado algo a la hora de crear un usuario:\n${error}`)
     return res.status(500).json({code: 500, error: `Error interno al crear un usuario`})
   }
-  console.log(`Se ha creado el usuario:`)
-  console.log(user);
   return res.status(201).json(construirAuthResponse(user))
 
 }
@@ -133,25 +105,29 @@ function comprobar_string(variable) {
 // POST /login
 // Body esperado: { "name": string, "password": string }
 //
-// Pasos sugeridos:
-//   1. Buscar el usuario por name con findByName.
-//   2. Si no existe, responder 401 con un mensaje genérico
-//      ("Credenciales inválidas") para no revelar si el nombre existe.
-//   3. Comparar la contraseña recibida con password_hash.
-//      Pista: const ok = await bcrypt.compare(password, user.password_hash);
-//   4. Si no coincide, responder 401.
-//   5. Si coincide, firmar el JWT con el MISMO formato que en signup:
-//      payload mínimo { sub: user.id, name: user.name }, algoritmo HS256,
-//      expiración de 7 días.
-//   6. Responder 200 con { token, user: { id, name, avatar_url } }.
+// Hecho: validación del body, nombre normalizado igual que en signup,
+// mensaje genérico de 401 para usuario o contraseña incorrectos, y respuesta
+// 200 con el mismo token que signup. Los errores inesperados los recoge el
+// middleware de errores de app.js.
+//
+// Pendiente:
+//   - BUG: en la validación del body usas `${error}`, pero la variable ahora
+//     se llama error_credenciales. `error` no existe en ese punto, así que
+//     un body inválido provoca un ReferenceError (500) en lugar del 400.
+//     Es el mismo fallo que tuviste en signup al renombrar. Consejo: tras
+//     renombrar una variable, busca en el archivo todos sus usos.
+//   - Avanzado (opcional): cuando el usuario no existe no se ejecuta
+//     bcrypt.compare, así que responde más rápido. Esa diferencia de tiempo
+//     también delata si el nombre existe; se suele evitar comparando contra un
+//     hash falso fijo.
 export async function login(req, res) {
-  // TODO: implementar los pasos de arriba.
-  const error = validarCredenciales(req.body);
-  if (error) return res.status(400).json({code: 400, error: `${error}`})
-  const usuario = await findByName(req.body.name);
+  const error_credenciales = validarCredenciales(req.body);
+  if (error_credenciales) return res.status(400).json({code: 400, error: `${error_credenciales}`});
+  const nombre = normalizarNombre(req.body.name)
+  const usuario = await findByName(nombre);
   if (!usuario) return res.status(401).json({ code: 401, error: "credenciales incorrectas" });
   const comparacion = await bcrypt.compare(req.body.password, usuario.password_hash)
-  if (!comparacion) return res.status(401).json({ code: 401, error: "credenciales incorrectas [contra]" });
+  if (!comparacion) return res.status(401).json({ code: 401, error: "credenciales incorrectas" });
   return res.status(200).json(construirAuthResponse(usuario))
 }
 
@@ -163,12 +139,12 @@ export async function login(req, res) {
 // poder añadir revocación en el futuro (lista negra en Redis, o una columna
 // token_version en users).
 //
-// Pasos sugeridos:
-//   1. De momento, responder 204 sin body.
-//   2. Si más adelante implementas revocación, aquí leerías el header
-//      Authorization, verificarías el token y lo invalidarías.
+// Hecho: responde 204 sin body.
+//
+// Consejo para el futuro: si implementas revocación, aquí leerías el header
+// Authorization, verificarías el token (puedes reutilizar requireAuth en la
+// ruta) y lo invalidarías. Con tokens de 1 día, la revocación es lo que te
+// permitiría expulsar una sesión robada antes de que caduque.
 export async function logout(req, res) {
-  // TODO: implementar los pasos de arriba.
-  console.log("Parece que se tiene que borrar la token en cliente de momento");
   res.status(204).end();
 }
