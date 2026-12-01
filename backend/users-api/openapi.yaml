@@ -1,7 +1,7 @@
 # Documentación OpenAPI 3.1 de users-api (la pide el enunciado).
 #
-# Cómo verla: pega este archivo en https://editor.swagger.io
-# (o sírvela con swagger-ui-express si quieres /docs en el propio servicio).
+# Cómo verla: arranca el servicio y abre http://localhost:3000/docs
+# (o http://localhost:8080/api/users/docs a través del gateway).
 #
 # Las rutas de auth están completas como EJEMPLO. Las de listas y progreso
 # tienen solo el esqueleto: complétalas según las implementes, copiando el
@@ -13,6 +13,9 @@ info:
   version: 1.0.0
   description: Usuarios, listas y progreso de visionado. Node.js + Express + PostgreSQL.
 servers:
+  # Swagger UI muestra un desplegable para elegir a cuál mandar las peticiones.
+  - url: http://localhost:3000
+    description: En local (pnpm dev)
   - url: http://localhost:8080/api/users
     description: A través del gateway (docker compose)
 

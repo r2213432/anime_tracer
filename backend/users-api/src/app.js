@@ -1,4 +1,7 @@
 import express from 'express';
+import { readFileSync } from 'node:fs';
+import swaggerUi from 'swagger-ui-express';
+import { parse as parseYaml } from 'yaml';
 
 import { pool, checkConnection } from './db/pool.js';
 import authRoutes from './routes/auth.routes.js';
@@ -32,6 +35,16 @@ app.get("/health", async (req, res) => {
     res.status(503).json({ status: "error", db: "down" });
   }
 });
+
+// Documentación interactiva (Swagger UI) generada desde openapi.yaml.
+//   En local:          http://localhost:3000/docs
+//   Por el gateway:    http://localhost:8080/api/users/docs
+// Se lee al arrancar: si cambias openapi.yaml, "pnpm dev" no lo detecta
+// (solo vigila .js); reinicia el servicio o guarda cualquier .js.
+const openapiDoc = parseYaml(readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8'));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDoc, {
+  swaggerOptions: { persistAuthorization: true }, // recuerda el token al recargar
+}));
 
 // Ruta de prueba protegida: devuelve el payload del token ({ sub, name, iat, exp }).
 // Se puede borrar cuando exista GET /me (ver auth.routes.js).
