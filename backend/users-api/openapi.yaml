@@ -1,0 +1,159 @@
+# Documentación OpenAPI 3.1 de users-api (la pide el enunciado).
+#
+# Cómo verla: pega este archivo en https://editor.swagger.io
+# (o sírvela con swagger-ui-express si quieres /docs en el propio servicio).
+#
+# Las rutas de auth están completas como EJEMPLO. Las de listas y progreso
+# tienen solo el esqueleto: complétalas según las implementes, copiando el
+# patrón (requestBody, responses, $ref a los schemas de abajo).
+
+openapi: 3.1.0
+info:
+  title: Anime Tracer – users-api
+  version: 1.0.0
+  description: Usuarios, listas y progreso de visionado. Node.js + Express + PostgreSQL.
+servers:
+  - url: http://localhost:8080/api/users
+    description: A través del gateway (docker compose)
+
+tags:
+  - name: auth
+  - name: lists
+  - name: progress
+
+paths:
+  /signup:
+    post:
+      tags: [auth]
+      summary: Registrar un usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "201":
+          description: Usuario creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: El nombre de usuario ya existe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /login:
+    post:
+      tags: [auth]
+      summary: Iniciar sesión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: Login correcto
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401":
+          description: Credenciales incorrectas
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /logout:
+    post:
+      tags: [auth]
+      summary: Cerrar sesión (el cliente borra el token)
+      responses:
+        "204": { description: Sesión cerrada }
+
+  /me:
+    get:
+      tags: [auth]
+      summary: Perfil del usuario logueado
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Perfil
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # TODO (Fase 1): documenta cada endpoint cuando lo implementes.
+  #   - security: [{ bearerAuth: [] }] en todos (son privados).
+  #   - Parámetros de ruta: en "parameters", con "in: path", "required: true"
+  #     y "schema: { type: integer, minimum: 1 }".
+  #   - Añade schemas List, ListItem y Progress en components/schemas.
+  /lists:
+    get:
+      tags: [lists]
+      summary: Listas del usuario
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: TODO }
+    post:
+      tags: [lists]
+      summary: Crear una lista custom
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: TODO }
+
+  # TODO: /lists/{id}, /lists/{id}/items, /lists/{id}/items/{anilistId},
+  #       /progress, /progress/{anilistId}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Credentials:
+      type: object
+      required: [name, password]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 30 }
+        password: { type: string, minLength: 8, maxLength: 50 }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        avatar_url: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        user: { $ref: "#/components/schemas/User" }
+    Error:
+      type: object
+      properties:
+        code: { type: integer }
+        error: { type: string }
+
+  responses:
+    BadRequest:
+      description: Datos inválidos
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Falta el token o no es válido
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: No existe o no pertenece al usuario
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

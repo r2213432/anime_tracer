@@ -4,14 +4,17 @@
 //   /api/users/signup -> este router recibe /signup
 //   /api/users/login  -> este router recibe /login
 //   /api/users/logout -> este router recibe /logout
+//   /api/users/me     -> este router recibe /me  (protegida)
 
 import { Router } from "express";
-import { signup, login, logout } from "../controllers/auth.controller.js";
+import { signup, login, logout, me } from "../controllers/auth.controller.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
 router.post("/signup", signup);
 router.post("/login", login);
 router.post("/logout", logout);
+router.get("/me", requireAuth, me);
 
 export default router;

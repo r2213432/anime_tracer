@@ -30,6 +30,13 @@ CREATE TABLE user_list (
 CREATE UNIQUE INDEX user_list_system_idx
   ON user_list (user_id, type) WHERE type <> 'custom';
 
+-- TODO (Fase 1, opcional): el diagrama de la presentación tiene media_type en
+-- ListItem (anime o manga). Si vas a permitir mangas en las listas:
+--   1. CREATE TYPE media_type AS ENUM ('anime', 'manga');  (arriba, con los otros)
+--   2. Añade aquí:  media_type media_type NOT NULL DEFAULT 'anime',
+-- Si solo vas a trabajar con anime, bórralo también del diagrama.
+-- RECUERDA: este archivo solo se ejecuta con el volumen vacío. Tras cambiarlo:
+--   docker compose down -v && docker compose up --build   (borra los datos)
 CREATE TABLE list_item (
   id         INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   list_id    INT         NOT NULL REFERENCES user_list (id) ON DELETE CASCADE,

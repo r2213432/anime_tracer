@@ -6,7 +6,7 @@
 
 import { query } from "../db/pool.js";
 
-// Busca un usuario por nombre sin distinguir mayúsculas (hecho).
+// Busca un usuario por nombre sin distinguir mayúsculas.
 // Devuelve la fila completa (incluido password_hash) o undefined.
 // Consejo: esta fila trae el hash; si algún día añades logs aquí, no
 // registres nunca la fila entera.
@@ -20,7 +20,7 @@ export async function findByName(name) {
   return resultado_query.rows[0];
 }
 
-// Crea un usuario y devuelve solo los campos públicos (hecho).
+// Crea un usuario y devuelve solo los campos públicos.
 // passwordHash debe llegar YA hasheado desde el controlador.
 //
 // Consejo: si el nombre ya existe, esta función lanza el error de Postgres
@@ -30,3 +30,12 @@ export async function createUser(name, passwordHash) {
   const user_creado = await query(`insert INTO users (name, password_hash) VALUES ($1, $2) RETURNING id, name, avatar_url, created_at`, [name, passwordHash]);
   return user_creado.rows[0]
 }
+
+// TODO (Fase 0): findById(id) para GET /me.
+//   SELECT id, name, avatar_url, created_at FROM users WHERE id = $1
+//   Devuelve rows[0] (undefined si no existe). Sin password_hash.
+
+// TODO (Fase 0): createUserWithDefaultLists(name, passwordHash)
+//   Igual que createUser pero dentro de una transacción que además crea las
+//   listas 'pending' y 'favourite'. Ver la guía en auth.controller.js (signup).
+//   Necesitarás importar también "pool" desde ../db/pool.js.
