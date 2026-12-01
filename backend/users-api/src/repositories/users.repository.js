@@ -34,6 +34,10 @@ export async function createUser(name, passwordHash) {
 // TODO (Fase 0): findById(id) para GET /me.
 //   SELECT id, name, avatar_url, created_at FROM users WHERE id = $1
 //   Devuelve rows[0] (undefined si no existe). Sin password_hash.
+export async function findById(id) {
+  const resultado_query = await query(`SELECT id, name, avatar_url, created_at FROM users WHERE id = $1`, [id]);
+  return resultado_query.rows[0];
+}
 
 // TODO (Fase 0): createUserWithDefaultLists(name, passwordHash)
 //   Igual que createUser pero dentro de una transacción que además crea las

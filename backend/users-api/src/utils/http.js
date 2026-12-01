@@ -15,3 +15,8 @@ export function noImplementado(res, endpoint) {
 //   Úsala en todos los controladores con :id o :anilistId y responde 400 si
 //   devuelve null. Así Postgres nunca recibe basura (un "abc" en una columna
 //   INT haría que Postgres lanzara un error y respondieras 500 en vez de 400).
+export function parsearId(valor) {
+  const n = Number(valor);
+  if (!Number.isInteger(n) || n <= 0) return null;
+  return n;
+}

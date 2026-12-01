@@ -13,7 +13,7 @@
 //   409 -> el nombre de usuario ya existe
 //   500 -> error inesperado
 
-import { findByName, createUser } from "../repositories/users.repository.js";
+import { findByName, createUser, findById } from "../repositories/users.repository.js";
 // TODO (Fase 0): cuando lo implementes, importa también findById para GET /me.
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
@@ -178,5 +178,7 @@ export async function logout(req, res) {
 // valiendo y para pintar el nombre/avatar en la barra lateral.
 // Prueba: curl con el token de login -> 200; sin token -> 401.
 export async function me(req, res) {
-  return res.status(501).json({ code: 501, error: "GET /me no implementado" });
+  const usuario = await findById(req.user.sub);
+  if (!usuario) return res.status(404).json({code: 404, error: "usuario no encontrado"});
+  return res.status(200).json(usuario);
 }

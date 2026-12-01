@@ -4,7 +4,7 @@
 // Aquí la propiedad es más sencilla que en listas: la tabla YA tiene user_id,
 // así que basta con filtrar siempre por user_id = req.user.sub.
 
-import { noImplementado } from "../utils/http.js";
+import { noImplementado, parsearId } from "../utils/http.js";
 // TODO: importa parsearId y las funciones de ../repositories/progress.repository.js
 
 // Valores permitidos de status: deben coincidir con el ENUM watch_status de init.sql.
@@ -28,7 +28,9 @@ export async function getAllProgress(req, res) {
 // 200 con la fila, o 404 si el usuario no tiene progreso de ese anime.
 // (El frontend lo usará en la vista de detalle para pintar "vas por el ep. X").
 export async function getProgress(req, res) {
-  return noImplementado(res, "GET /progress/:anilistId");
+  const anilistId = parsearId(req.params.anilistId);
+  if (!anilistId) return res.status(400).json({code: 400, error: "anilistId inválido"});  
+  
 }
 
 // PUT /progress/:anilistId
