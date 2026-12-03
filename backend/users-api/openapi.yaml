@@ -94,7 +94,7 @@ paths:
   #   - security: [{ bearerAuth: [] }] en todos (son privados).
   #   - Parámetros de ruta: en "parameters", con "in: path", "required: true"
   #     y "schema: { type: integer, minimum: 1 }".
-  #   - Añade schemas List, ListItem y Progress en components/schemas.
+  #   - Añade schemas List, ListItem y Progress en components/schemas.   
   /lists:
     get:
       tags: [lists]
