@@ -5,3 +5,5 @@ __pycache__
 dist
 jsconfig.json
 .vscode
+frontend/public/css/styles.css
+frontend/public/js/

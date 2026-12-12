@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && tailwindcss -i src/styles.css -o public/css/styles.css --minify",
+    "watch:css": "tailwindcss -i src/styles.css -o public/css/styles.css --watch",
     "watch": "tsc --watch"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   }
 }
