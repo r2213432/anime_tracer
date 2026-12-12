@@ -30,17 +30,7 @@ ANILIST_URL = "https://graphql.anilist.co"
 
 
 async def _query(query: str, variables: dict) -> dict:
-    """Envía una consulta y devuelve el contenido de "data".
-
-    Pasos:
-      1. async with httpx.AsyncClient(timeout=10) as client:
-             res = await client.post(ANILIST_URL, json={...})
-      2. Si res.status_code == 429 -> has superado el límite. Lanza un
-         HTTPException 429 (o 503) con un mensaje claro.
-      3. Si hay otro error, o no se puede conectar (httpx.HTTPError)
-         -> HTTPException 502 ("falló un servicio externo").
-      4. Devolver res.json()["data"].
-    """
+    """Envía una consulta y devuelve el contenido de "data"."""
     async with httpx.AsyncClient(timeout=10) as client:
         try:
             res = await client.post(ANILIST_URL, json={"query": query, "variables": variables})
@@ -89,7 +79,7 @@ def _to_anime(media: dict) -> Anime:
     )
 
 
-async def search_anime(text: str, limit: int = 10) -> list[Anime]:
+async def search_anime(text: str, limit: int = 20) -> list[Anime]:
     """Busca por texto. Usa _query y _to_anime."""
     query = """
     query ($search: String, $perPage: Int) {

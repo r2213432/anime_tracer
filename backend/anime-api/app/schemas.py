@@ -3,7 +3,7 @@
 #
 # Idea: el frontend NO debe depender de la forma de AniList. Aquí defines tu
 # propio formato, y clients/anilist.py traduce de uno a otro.
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 
@@ -24,6 +24,7 @@ class Anime(BaseModel):
 
 
 class NLSearchRequest(BaseModel):
-    description: str = Field(..., min_length=10, max_length=200)
+    description: str = Field(..., min_length=10, max_length=500)
+    model_config = ConfigDict(str_strip_whitespace=True)
     # TODO: limita la longitud con Field(min_length=..., max_length=...).
     # Sin máximo, cualquiera puede mandarte textos enormes a Gemini.

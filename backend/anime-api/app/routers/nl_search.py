@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException
 
 from app.schemas import Anime, NLSearchRequest
-
+from app.clients import gemini, anilist
 router = APIRouter(tags=["anime"])
 
 
@@ -19,4 +19,16 @@ async def nl_search(body: NLSearchRequest):
     # Opcional, para el final: exigir el JWT de users-api en esta ruta, para
     # que nadie gaste tu cuota de Gemini. Necesitaría la librería PyJWT en
     # requirements.txt y una dependencia con Depends que verifique con HS256.
-    raise HTTPException(501, "POST /nl-search no implementado")
+    titles = await gemini.guess_titles(body.description, limit=5)
+    resultados = []
+    for title in titles:
+        animes = await anilist.search_anime(title, limit=1)
+        resultados.extend(animes)
+    # Quitar repetidos por id, conservando el orden.
+    seen_ids = set()
+    unique_results = []
+    for anime in resultados:
+        if anime.id not in seen_ids:
+            seen_ids.add(anime.id)
+            unique_results.append(anime)
+    return unique_results
