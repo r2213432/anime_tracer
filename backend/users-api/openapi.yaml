@@ -3,9 +3,10 @@
 # Cómo verla: arranca el servicio y abre http://localhost:3000/docs
 # (o http://localhost:8080/api/users/docs a través del gateway).
 #
-# Las rutas de auth están completas como EJEMPLO. Las de listas y progreso
-# tienen solo el esqueleto: complétalas según las implementes, copiando el
-# patrón (requestBody, responses, $ref a los schemas de abajo).
+# Las rutas de auth están completas y sirven de EJEMPLO. Las de listas y
+# progreso son un esqueleto: sustituye cada "TODO" según las documentes.
+# Comprueba el resultado en /docs (hay que reiniciar el servicio para verlo).
+# En YAML manda la indentación: usa espacios, nunca tabuladores.
 
 openapi: 3.1.0
 info:
@@ -90,27 +91,107 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  # TODO (Fase 1): documenta cada endpoint cuando lo implementes.
-  #   - security: [{ bearerAuth: [] }] en todos (son privados).
-  #   - Parámetros de ruta: en "parameters", con "in: path", "required: true"
-  #     y "schema: { type: integer, minimum: 1 }".
-  #   - Añade schemas List, ListItem y Progress en components/schemas.   
+  # ---------- Listas ----------
+  # Pistas comunes a listas y progreso:
+  #   - security: [{ bearerAuth: [] }] en todas (ya está puesto).
+  #   - Cada operación declara TODAS sus respuestas; míralas en el controlador.
+  #     Para las repetidas reutiliza:
+  #       "400": { $ref: "#/components/responses/BadRequest" }
+  #       "401": { $ref: "#/components/responses/Unauthorized" }
+  #       "404": { $ref: "#/components/responses/NotFound" }
+  #   - Un 204 solo lleva description, sin content.
+  #   - Parámetros de ruta: lista "parameters" con name, "in: path",
+  #     "required: true" y schema. El name debe coincidir con el de {llaves}.
+  #     Si lo pones a nivel de la ruta (encima de get/put) vale para todas.
+  #   - Para devolver un array: schema con "type: array" e "items" con un $ref.
   /lists:
     get:
       tags: [lists]
       summary: Listas del usuario
       security: [{ bearerAuth: [] }]
       responses:
-        "200": { description: TODO }
+        "200": { description: TODO } # array de List
     post:
       tags: [lists]
       summary: Crear una lista custom
       security: [{ bearerAuth: [] }]
+      # TODO: requestBody con name (mira su longitud en init.sql)
+      responses:
+        "201": { description: TODO } # List; falta 409
+
+  /lists/{id}:
+    # TODO: parameters (id)
+    patch:
+      tags: [lists]
+      summary: Renombrar una lista
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: TODO }
+    delete:
+      tags: [lists]
+      summary: Borrar una lista custom
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: TODO }
+
+  /lists/{id}/items:
+    # TODO: parameters (id)
+    get:
+      tags: [lists]
+      summary: Animes de una lista
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: TODO } # array de ListItem
+    post:
+      tags: [lists]
+      summary: Añadir un anime a la lista
+      security: [{ bearerAuth: [] }]
+      # TODO: requestBody con anilist_id
       responses:
         "201": { description: TODO }
 
-  # TODO: /lists/{id}, /lists/{id}/items, /lists/{id}/items/{anilistId},
-  #       /progress, /progress/{anilistId}
+  /lists/{id}/items/{anilistId}:
+    # TODO: parameters (id y anilistId)
+    delete:
+      tags: [lists]
+      summary: Quitar un anime de la lista
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: TODO }
+
+  # ---------- Progreso (ya implementado: documéntalo mirando su controlador) ----------
+  /progress:
+    get:
+      tags: [progress]
+      summary: Todo el progreso del usuario
+      security: [{ bearerAuth: [] }]
+      # TODO: parameters con status ("in: query", "required: false") y un
+      #   schema string con "enum" de los cuatro estados.
+      responses:
+        "200": { description: TODO } # array de Progress
+
+  /progress/{anilistId}:
+    # TODO: parameters (anilistId: entero, mínimo 1)
+    get:
+      tags: [progress]
+      summary: Progreso de un anime
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: TODO }
+    put:
+      tags: [progress]
+      summary: Crear o sustituir el progreso
+      security: [{ bearerAuth: [] }]
+      # TODO: requestBody. Los dos campos son opcionales pero el body no.
+      #   Indica "default" y "minimum" donde correspondan.
+      responses:
+        "200": { description: TODO }
+    delete:
+      tags: [progress]
+      summary: Borrar el progreso
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: TODO }
 
 components:
   securitySchemes:
@@ -138,6 +219,9 @@ components:
       properties:
         token: { type: string }
         user: { $ref: "#/components/schemas/User" }
+    # TODO: schemas List, ListItem y Progress. Sigue el patrón de User: una
+    #   propiedad por cada campo que devuelve el repositorio, con su tipo.
+    #   Fechas: { type: string, format: date-time }.
     Error:
       type: object
       properties:

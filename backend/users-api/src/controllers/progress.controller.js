@@ -4,68 +4,69 @@
 // Aquí la propiedad es más sencilla que en listas: la tabla YA tiene user_id,
 // así que basta con filtrar siempre por user_id = req.user.sub.
 
-import { noImplementado, parsearId } from "../utils/http.js";
-// TODO: importa parsearId y las funciones de ../repositories/progress.repository.js
+import { findProgress, deleteProgress as delete_progress, findAllProgress, upsertProgress as upsert_progress } from "../repositories/progress.repository.js";
+import { parsearId } from "../utils/http.js";
 
 // Valores permitidos de status: deben coincidir con el ENUM watch_status de init.sql.
-// Valida contra esta lista ANTES de ir a Postgres: un valor fuera del ENUM
-// haría que Postgres lanzara un error (código 22P02) y acabaría en 500.
 export const ESTADOS = ["watching", "completed", "paused", "dropped"];
 
 // GET /progress?status=watching
-// Devuelve todo el progreso del usuario: [{ anilist_id, episodes_watched, status, updated_at }]
-// El filtro ?status= es opcional (req.query.status). Si viene, valídalo con
-//   ESTADOS.includes(...) -> 400 si no está.
-// Pista para el SQL con filtro opcional en UNA consulta:
-//   WHERE user_id = $1 AND ($2::watch_status IS NULL OR status = $2)
-//   y pasas null como $2 cuando no hay filtro.
-// Ordena por updated_at DESC: lo último que viste sale primero.
+// Progreso del usuario, lo último visto primero. El filtro status es opcional.
 export async function getAllProgress(req, res) {
-  return noImplementado(res, "GET /progress");
+  const user_id = req.user.sub;
+  const status = req.query.status;
+  if (status && !ESTADOS.includes(status)){
+    return res.status(400).json({code: 400, error: "status inválido"});
+  }
+  // Una lista vacía es un 200 con [], no un 404.
+  const progreso = await findAllProgress(user_id, status);
+  return res.status(200).json(progreso);
 }
 
 // GET /progress/:anilistId
-// 200 con la fila, o 404 si el usuario no tiene progreso de ese anime.
-// (El frontend lo usará en la vista de detalle para pintar "vas por el ep. X").
+// La fila de ese anime, o 404 si el usuario no tiene progreso.
 export async function getProgress(req, res) {
   const anilistId = parsearId(req.params.anilistId);
   if (!anilistId) return res.status(400).json({code: 400, error: "anilistId inválido"});  
-  
+  const user_id = req.user.sub;
+  const progreso = await findProgress(user_id, anilistId);
+  if (!progreso) return res.status(404).json({code:404, error: "No hay progreso para este anime y usuario"});
+  return res.status(200).json(progreso);
 }
 
 // PUT /progress/:anilistId
 // Body: { "episodes_watched"?: number, "status"?: string }
-// PUT = "deja el progreso de este anime así": si no existe se crea, si existe
-// se actualiza. Esto en Postgres es un UPSERT:
-//
-//   INSERT INTO user_anime_progress (user_id, anilist_id, episodes_watched, status)
-//   VALUES ($1, $2, $3, $4)
-//   ON CONFLICT (user_id, anilist_id)
-//   DO UPDATE SET episodes_watched = EXCLUDED.episodes_watched,
-//                 status = EXCLUDED.status,
-//                 updated_at = now()
-//   RETURNING anilist_id, episodes_watched, status, updated_at
-//
-//   (EXCLUDED = la fila que intentabas insertar. Funciona gracias al
-//    UNIQUE (user_id, anilist_id) de init.sql.)
-//
-// Validación:
-//   - parsearId(req.params.anilistId) -> 400.
-//   - episodes_watched: entero >= 0 (Number.isInteger). Si falta, usa 0.
-//   - status: debe estar en ESTADOS. Si falta, usa 'watching'.
-//   - Ojo con 0: "if (!body.episodes_watched)" trata el 0 como "no viene".
-//     Usa "=== undefined".
-// Respuesta: 200 con la fila (no hace falta distinguir 201 en un upsert).
-//
-// Mejora opcional: si status es 'completed' y conoces el total de episodios
-// (lo sabe AniList, no esta base de datos), el frontend puede mandar
-// episodes_watched = total. Mantenlo en el frontend; aquí no consultes AniList.
+// Upsert: crea la fila si no existe y la sustituye si existe. Por eso un campo
+// que no venga toma su valor por defecto (0 y 'watching'), no conserva el anterior.
 export async function upsertProgress(req, res) {
-  return noImplementado(res, "PUT /progress/:anilistId");
+  const anilistId = parsearId(req.params.anilistId);
+  if (!anilistId) return res.status(400).json({code: 400, error: "anilistId inválido"});
+  const body = req.body;
+  if (typeof body !== "object" || body === null) {
+    return res.status(400).json({code: 400, error: "body inválido"});
+  }
+  let episodes = body.episodes_watched;
+  if (episodes === undefined) episodes = 0;
+  if (!Number.isInteger(episodes) || episodes < 0) {
+    return res.status(400).json({code: 400, error: "episodes_watched inválido"});
+  }
+  let status = body.status;
+  if (status === undefined) status = "watching";
+  if (!ESTADOS.includes(status)) {
+    return res.status(400).json({code: 400, error: "status inválido"});
+  }
+  const user_id = req.user.sub;
+  const progreso = await upsert_progress(user_id, anilistId, episodes, status);
+  return res.status(200).json(progreso);
 }
 
 // DELETE /progress/:anilistId
-// rowCount 0 -> 404; si no, 204.
+// 204, o 404 si no había progreso de ese anime.
 export async function deleteProgress(req, res) {
-  return noImplementado(res, "DELETE /progress/:anilistId");
+  const anilistId = parsearId(req.params.anilistId);
+  if (!anilistId) return res.status(400).json({code: 400, error: "anilistId inválido"});
+  const user_id = req.user.sub;
+  const eliminado = await delete_progress(user_id, anilistId);
+  if (!eliminado) return res.status(404).json({code:404, error: "No hay progreso para este anime y usuario"});
+  return res.status(204).send();
 }

@@ -2,15 +2,7 @@
 
 import { query } from "../db/pool.js";
 
-// TODO (Fase 1): firmas sugeridas
-//
-//   findAllProgress(userId, status)          -> [{ anilist_id, episodes_watched, status, updated_at }]
-//                                               (status puede ser null = sin filtro)
-//   findProgress(userId, anilistId)          -> fila | undefined
-//   upsertProgress(userId, anilistId, episodes, status) -> fila
-//   deleteProgress(userId, anilistId)        -> boolean
-//
-// El SQL del upsert está explicado en progress.controller.js.
+// Todas las consultas filtran por user_id: nadie puede tocar el progreso de otro.
 
 export async function deleteProgress(userId, anilistId) {
     let sql = "DELETE FROM user_anime_progress WHERE user_id = $1 AND anilist_id = $2";
@@ -26,7 +18,7 @@ export async function upsertProgress(userId, anilistId, episodes, status) {
 
 
 export async function findProgress(userId, anilistId) {
-    let sql = "SELECT * FROM user_anime_progress WHERE user_id = $1 AND anilist_id = $2";
+    let sql = "SELECT anilist_id, episodes_watched, status, updated_at FROM user_anime_progress WHERE user_id = $1 AND anilist_id = $2";
     const resultado_query = await query(sql, [userId, anilistId]);
     return resultado_query.rows[0];
 }
@@ -40,11 +32,11 @@ export async function findProgress(userId, anilistId) {
 export async function findAllProgress(userId, status) {
     // El status puede ser null, si no { watching | completed | dropped | paused} que sea una de las anteriores se verifica y obliga en frontend (form) o en el controlador
     if (status) {
-        let sql = "SELECT anilist_id, episodes_watched, status, updated_at FROM user_anime_progress WHERE user_id = $1 AND status = $2";
+        let sql = "SELECT anilist_id, episodes_watched, status, updated_at FROM user_anime_progress WHERE user_id = $1 AND status = $2 ORDER BY updated_at DESC";
         const resultado_query = await query(sql, [userId, status]);
         return resultado_query.rows;
     }
-    let sql = "SELECT anilist_id, episodes_watched, status, updated_at FROM user_anime_progress WHERE user_id = $1";
+    let sql = "SELECT anilist_id, episodes_watched, status, updated_at FROM user_anime_progress WHERE user_id = $1 ORDER BY updated_at DESC";
     const resultado_query = await query(sql, [userId]);
     return resultado_query.rows;    
 }
