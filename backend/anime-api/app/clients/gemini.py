@@ -24,9 +24,10 @@ async def guess_titles(description: str, limit: int = 5) -> list[str]:
    prompt = f"Eres un experto en anime. Dado un texto descriptivo, devuelve SOLO un array JSON de títulos de anime en romaji que encajen con la descripción, el más probable primero, hasta {limit} titulos. No añadas nada más, ni explicaciones, ni comillas, ni texto adicional. Solo el array JSON.Descripción: \n{description}"
    headers = {"x-goog-api-key": GEMINI_API_KEY}
 
-   # Se prueban los modelos en orden. Solo se pasa al siguiente con 429 (sin
-   # cuota) o 503 (saturado): cualquier otro fallo sale directamente.
-   async with httpx.AsyncClient(timeout=30) as client:
+   # Se prueban los modelos en orden. Se pasa al siguiente si el fallo es
+   # pasajero (sin cuota, saturado, caído o demasiado lento). Un error como una
+   # clave mala sale directamente. El timeout es corto porque se acumula.
+   async with httpx.AsyncClient(timeout=12) as client:
       for model, esfuerzo in GEMINI_MODELS.items():
          url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
          generation_config = {"responseMimeType": "application/json"}
@@ -45,14 +46,19 @@ async def guess_titles(description: str, limit: int = 5) -> list[str]:
                raise ValueError("La respuesta no es una lista de strings")
             return titles[:limit]
          except httpx.HTTPStatusError as e:
-            if e.response.status_code in (429, 503):
-               logger.warning("Gemini: %s respondió %s", model, e.response.status_code)
+            logger.warning("Gemini: %s respondió %s", model, e.response.status_code)
+            if e.response.status_code in (429, 500, 502, 503, 504):
                continue
             raise HTTPException(status_code=502, detail="Error al comunicarse con Gemini")
-         except (KeyError, IndexError, ValueError):
+         except httpx.TimeoutException:
+            logger.warning("Gemini: %s tardó demasiado", model)
+            continue
+         except (KeyError, IndexError, ValueError) as e:
+            logger.warning("Gemini: respuesta inesperada de %s: %r", model, e)
             raise HTTPException(status_code=502, detail="Respuesta inesperada de Gemini")
-         except httpx.HTTPError:
+         except httpx.HTTPError as e:
+            logger.warning("Gemini: no se pudo conectar con %s: %r", model, e)
             raise HTTPException(status_code=502, detail="Error al comunicarse con Gemini")
 
    # Aquí solo se llega si ningún modelo estaba disponible.
-   raise HTTPException(status_code=429, detail="Gemini no está disponible ahora, prueba en un rato")
+   raise HTTPException(status_code=503, detail="Gemini no está disponible ahora, prueba en un rato")

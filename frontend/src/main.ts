@@ -19,12 +19,22 @@ function router(): void {
   //   4. Ruta desconocida -> la búsqueda.
   // Una cabecera fija (título, enlaces, login) puedes ponerla en index.html,
   // fuera de #app, para no repintarla en cada cambio.
+  const ruta = location.hash || "#/";
+  app.replaceChildren();
+  const partes = ruta.split("/");
+  if (partes[1] === "anime" && partes[2]) {
+    // Aquí iría la ficha de anime, que aún no existe.
+    app.textContent = `Ficha de anime ${partes[2]} (pendiente)`;
+  } else if (partes[1] === "login") {
+    // Aquí iría la vista de login/registro, que aún no existe.
+    app.textContent = "Login/registro (pendiente)";
+  } else {
+    renderSearch(app);
+  }
 }
 
 // TODO: llama a router() cuando cambie el hash
 // (window.addEventListener) y una vez ahora, para la primera carga.
+window.addEventListener("hashchange", router);
+router();
 
-// Borra estas dos líneas cuando el router funcione.
-app.textContent = "Anime Tracer";
-void renderSearch;
-void router;

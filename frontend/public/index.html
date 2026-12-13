@@ -1,15 +1,104 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Anime Tracer</title>
-  <link rel="stylesheet" href="/css/styles.css">
-</head>
-<body>
-  <div id="app"></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Anime Tracer</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
 
-  <!-- type="module" es lo que permite usar import/export en tu código -->
-  <script type="module" src="/js/main.js"></script>
-</body>
+  <!-- Esqueleto según el prototipo: barra lateral | lista | ficha.
+     body: "flex min-h-screen bg-slate-100 text-slate-900"  (fila: nav + main) -->
+  <body class="flex min-h-screen bg-slate-100 text-slate-900">
+    <!-- PASO 1. Barra lateral. Fija: va FUERA de #app para que el router no la borre.
+       <nav class="flex w-16 flex-col items-center justify-between bg-slate-300 py-4">
+         - arriba, un <div> con los enlaces a "#/" (lupa) y, más adelante, listas
+         - abajo, el enlace a "#/login" (usuario); justify-between lo empuja
+         - como icono basta un emoji; ponle aria-label="Buscar", etc.
+  -->
+    <nav
+      class="sticky top-0 flex h-screen w-16 flex-col items-center justify-between bg-slate-300 py-4"
+    >
+      <div class="flex flex-col gap-4">
+        <a href="#/" aria-label="Buscar">🔍</a>
+        <!-- Aquí irán más enlaces a listas -->
+      </div>
+      <a href="#/login" aria-label="Login">👤</a>
+    </nav>
+
+    <!-- Aquí pinta el router. Puedes cambiarlo a <main id="app" class="flex-1 p-6">,
+       conservando el id. -->
+    <main id="app" class="flex-1 p-6"></main>
+
+    <!-- MOLDES. Lo que hay dentro de <template> no se ve: TS lo copia.
+         const t = document.getElementById("search-template") as HTMLTemplateElement;
+         const copia = t.content.cloneNode(true) as DocumentFragment;
+         const form = copia.querySelector("form")!;   // conecta eventos aquí
+         container.append(copia);                     // y añádela al final
+       Busca los elementos ANTES del append: después "copia" queda vacía.
+       Dentro de un molde usa class para localizar cosas (class="js-message"),
+       y name en los campos (name="query").
+  -->
+
+    <!-- PASO 2. <template id="search-template">
+         <div class="grid gap-6 md:grid-cols-[1fr_20rem]">
+           <section>
+             <form>  input name="query" | select name="mode" | button type="submit"
+                     (los value del select: "title" y "description")
+             <p>     class="js-message"    (role="status")
+             <div>   class="js-results flex flex-col gap-3"
+           <aside>   class="js-detail rounded-xl bg-slate-200 p-4"
+  -->
+    <template id="search-template">
+      <div class="grid gap-6 md:grid-cols-[1fr_20rem]">
+        <section>
+          <form class="flex gap-2">
+            <input
+              name="query"
+              type="text"
+              class="flex-1 rounded border px-2 py-1"
+              required
+            />
+            <select name="mode" class="rounded border px-2 py-1">
+              <option value="title">Título</option>
+              <option value="description">Descripción</option>
+            </select>
+            <button
+              type="submit"
+              class="rounded bg-blue-500 px-4 py-1 text-white"
+            >
+              Buscar
+            </button>
+          </form>
+          <p class="js-message mt-2 text-sm text-slate-500" role="status"></p>
+          <div class="js-results flex flex-col gap-3 mt-4"></div>
+        </section>
+        <aside class="js-detail rounded-xl bg-slate-200 p-4"></aside>
+      </div>
+    </template>
+
+    <!-- PASO 4a. <template id="card-template">
+         <button type="button" class="flex w-full items-center gap-4 text-left ...">
+           img (w-16 h-24 object-cover)
+           div:  h2 .js-title,  p .js-info,  p .js-score
+  -->
+
+    <!-- PASO 4b. <template id="detail-template">
+         h2 .js-title
+         p  .js-description   (whitespace-pre-line)
+         img
+         dl class="grid grid-cols-2 gap-2": Estado, Episodios, Nota, Temporada
+  -->
+
+    <!-- PASO 5. <template id="login-template">
+         Dos <form> (entrar y registrarse) en "grid md:grid-cols-2 gap-6", como
+         en el ejemplo del profesor. Cada input con <label>, required y
+         autocomplete ("username", "current-password" / "new-password").
+         Los minlength/maxlength, los mismos que valida users-api.
+         Un <p role="alert"> para los errores.
+  -->
+
+    <!-- type="module" es lo que permite usar import/export en tu código -->
+    <script type="module" src="/js/main.js"></script>
+  </body>
 </html>
