@@ -11,7 +11,18 @@
 //   logout -> borra el token local (el JWT es stateless: no hay sesión en servidor)
 //
 // Todas las URLs pasan por el gateway (nginx) y empiezan por /api/users/.
-
+//
+// Orden sugerido: las 4 funciones de token -> signup/login -> vista -> getMe.
+//
+// Para las llamadas puedes reutilizar request() de api.ts (tendrás que ponerle
+// "export"): ya añade el Content-Type, la cabecera del token y convierte el
+// { error } de users-api en un Error con ese mensaje. Con ella, signup y login
+// son 3 o 4 líneas y los pasos con fetch de abajo te sirven solo de guía.
+// Cuando estén, quita "| void" de sus tipos de retorno.
+//
+// Límites que valida el servidor en signup: nombre de 3 a 30 caracteres (sin
+// contar espacios de los extremos) y contraseña de 8 a 50.
+import { request } from "./api.js";
 const TOKEN_KEY = "anime_tracer_token";
 
 // Datos públicos del usuario que devolverá users-api.
@@ -31,27 +42,28 @@ export interface AuthResponse {
 // Guarda el token en localStorage.
 // Pista: localStorage.setItem(TOKEN_KEY, token)
 export function saveToken(token: string): void {
-  // TODO
+  localStorage.setItem(TOKEN_KEY, token);
 }
 
 // Devuelve el token actual o null si no hay sesión.
 // Pista: localStorage.getItem(TOKEN_KEY)
 export function getToken(): string | null {
-  // TODO: sustituye este "return null" por la lectura real.
-  return null;
+  return localStorage.getItem(TOKEN_KEY);
 }
 
 // Borra el token del navegador.
 // Pista: localStorage.removeItem(TOKEN_KEY)
 export function clearToken(): void {
-  // TODO
+  localStorage.removeItem(TOKEN_KEY);
 }
 
 // Devuelve la cabecera Authorization lista para usar en fetch.
 // Pista: si hay token -> { Authorization: `Bearer ${token}` }
 //         si no hay token -> {}
 export function authHeaders(): Record<string, string> {
-  // TODO: sustituye este "return {}" por la cabecera real.
+  if (getToken()) {
+    return { Authorization: `Bearer ${getToken()}` };
+  }
   return {};
 }
 
@@ -72,8 +84,13 @@ export function authHeaders(): Record<string, string> {
 export async function signup(
   name: string,
   password: string,
-): Promise<AuthResponse | void> {
-  // TODO: implementar los pasos de arriba.
+): Promise<AuthResponse> {
+  const res = await request<AuthResponse>("/api/users/signup", {
+    method: "POST",
+    body: JSON.stringify({ name, password }),
+  });
+  saveToken(res.token);
+  return res;
 }
 
 // POST /api/users/login
@@ -85,8 +102,13 @@ export async function signup(
 export async function login(
   name: string,
   password: string,
-): Promise<AuthResponse | void> {
-  // TODO: implementar los pasos de arriba.
+): Promise<unknown> {
+  const res = await request<AuthResponse>("/api/users/login", {
+    method: "POST",
+    body: JSON.stringify({ name, password }),
+  });
+  saveToken(res.token);
+  return res;
 }
 
 // Logout.
@@ -97,5 +119,17 @@ export async function login(
 //   2. clearToken() SIEMPRE, incluso si la llamada falla (usa try/finally).
 //   3. Redirigir a la vista de login cuando exista el router de la SPA.
 export async function logout(): Promise<void> {
-  // TODO: implementar los pasos de arriba.
+  clearToken();
+  
+}
+
+// GET /api/users/me -> { id, name, avatar_url, created_at }
+// Sirve para saber si el token guardado sigue valiendo y mostrar el nombre.
+//   - sin token -> devuelve null sin llamar a nadie
+//   - si la llamada falla por 401 (token caducado) -> clearToken() y null.
+//     Ojo: request() solo te da el mensaje; si quieres distinguir un 401 de un
+//     servidor caído, necesitarás mirar el status.
+export async function getMe(): Promise<AuthUser | null> {
+  // TODO
+  return null;
 }

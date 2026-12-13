@@ -17,7 +17,7 @@ export interface Anime {
 }
 
 
-async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...options, headers: { ...authHeaders(), ...(options.body ? { "Content-Type": "application/json" } : {}) } });
   if (!res.ok) {
     let mensaje = `Error ${res.status}`;
@@ -25,7 +25,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
       const data = await res.json();
       if ("error" in data && typeof data.error === "string") {
         mensaje = data.error;
-      } else if ("detail" in data && (typeof data.detail === "string" || Array.isArray(data.detail))) {
+      } else if (typeof data.detail === "string") {
         mensaje = Array.isArray(data.detail) ? data.detail.join(", ") : data.detail;
       }
     } catch {

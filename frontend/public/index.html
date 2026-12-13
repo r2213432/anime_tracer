@@ -129,6 +129,75 @@
          Los minlength/maxlength, los mismos que valida users-api.
          Un <p role="alert"> para los errores.
   -->
+    <template id="login-template">
+      <div class="grid gap-6 md:grid-cols-2">
+        <form class="js-login flex flex-col gap-2">
+          <h2 class="font-bold">Entrar</h2>
+          <label>
+            Nombre
+            <input
+              name="name"
+              type="text"
+              required
+              autocomplete="username"
+              class="w-full rounded border px-2 py-1"
+            />
+          </label>
+          <label>
+            Contraseña
+            <input
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              class="w-full rounded border px-2 py-1"
+            />
+          </label>
+          <p role="alert" class="js-message text-sm text-red-600"></p>
+          <button
+            type="submit"
+            class="rounded bg-blue-500 px-4 py-1 text-white self-start"
+          >
+            Entrar
+          </button>
+        </form>
+
+        <form class="js-signup flex flex-col gap-2">
+          <h2 class="font-bold">Registrarse</h2>
+          <label>
+            Nombre
+            <input
+              name="name"
+              type="text"
+              required
+              minlength="3"
+              maxlength="30"
+              autocomplete="username"
+              class="w-full rounded border px-2 py-1"
+            />
+          </label>
+          <label>
+            Contraseña
+            <input
+              name="password"
+              type="password"
+              required
+              minlength="8"
+              maxlength="50"
+              autocomplete="new-password"
+              class="w-full rounded border px-2 py-1"
+            />
+          </label>
+          <p role="alert" class="js-message text-sm text-red-600"></p>
+          <button
+            type="submit"
+            class="rounded bg-blue-500 px-4 py-1 text-white self-start"
+          >
+            Registrarse
+          </button>
+        </form>
+      </div>
+    </template>
 
     <!-- type="module" es lo que permite usar import/export en tu código -->
     <script type="module" src="/js/main.js"></script>
