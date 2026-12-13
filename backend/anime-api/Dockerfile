@@ -18,4 +18,5 @@ EXPOSE 8000
 
 # --host 0.0.0.0 es imprescindible: con 127.0.0.1 (el valor por defecto)
 # el servicio no sería accesible desde otros contenedores
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", \
+     "--root-path", "/api/anime"]

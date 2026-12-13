@@ -13,8 +13,7 @@
 //   409 -> el nombre de usuario ya existe
 //   500 -> error inesperado
 
-import { findByName, createUser, findById } from "../repositories/users.repository.js";
-// TODO (Fase 0): cuando lo implementes, importa también findById para GET /me.
+import { findByName, findById, createUserWithDefaultLists } from "../repositories/users.repository.js";
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { config } from "../config.js";
@@ -72,32 +71,8 @@ function normalizarNombre(nombre){
 // Consejo: bcrypt solo usa los primeros 72 BYTES de la contraseña. Con tildes
 // o emojis, 50 caracteres pueden superar 72 bytes; no es grave, tenlo presente.
 //
-// TODO (Fase 0): crear las listas por defecto del usuario nuevo.
-//   Qué hay que hacer:
-//     Tras crear el usuario, insertar dos filas en user_list:
-//       ('pending', 'Pendientes') y ('favourite', 'Favoritos').
-//   Consejos:
-//     - Hazlo en el repositorio, no aquí: una función createUserWithDefaultLists
-//       (o similar) en users.repository.js.
-//     - Usuario y listas deben crearse JUNTOS o no crearse: usa una transacción.
-//       Con pg necesitas un cliente fijo del pool (no pool.query, que puede
-//       usar una conexión distinta en cada llamada):
-//         const client = await pool.connect();
-//         try {
-//           await client.query("BEGIN");
-//           ...inserts con client.query...
-//           await client.query("COMMIT");
-//         } catch (e) {
-//           await client.query("ROLLBACK");
-//           throw e;           // que el controlador siga viendo el 23505
-//         } finally {
-//           client.release();  // SIEMPRE, o el pool se queda sin conexiones
-//         }
-//     - Un solo INSERT puede meter las dos listas:
-//         INSERT INTO user_list (user_id, type, name)
-//         VALUES ($1, 'pending', 'Pendientes'), ($1, 'favourite', 'Favoritos')
-//   Prueba: tras un signup, en psql "SELECT * FROM user_list;" debe mostrar
-//   las dos listas con el user_id nuevo.
+// El usuario se crea junto con sus listas "pending" y "favourite" (ver
+// createUserWithDefaultLists en users.repository.js).
 export async function signup(req, res) {
   const error_validacion = validarCredenciales(req.body);
   if (error_validacion) return res.status(400).json({code: 400, error: `${error_validacion}`})
@@ -114,7 +89,8 @@ export async function signup(req, res) {
   const contra_hash = await bcrypt.hash(req.body.password, 10);
   let user;
   try {
-    user = await createUser(nombre, contra_hash);
+    user = await createUserWithDefaultLists(nombre, contra_hash);
+    
   } catch (error) {
     if (error.code === "23505") return res.status(409).json({code: 409, error: `Parece que ha habido carrera de inserts en signup`});
     console.error(`Parece que ha fallado algo a la hora de crear un usuario:\n${error}`)

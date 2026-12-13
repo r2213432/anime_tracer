@@ -8,12 +8,12 @@
 # Arranque en local (desde backend/anime-api, con el .venv activado):
 #   uvicorn app.main:app --reload --port 8000 --env-file ../../.env
 # Documentación automática: http://localhost:8000/docs
+# Por el gateway: http://localhost:8080/api/anime/docs (el Dockerfile arranca
+# con --root-path /api/anime para que /docs encuentre el openapi.json).
 from fastapi import FastAPI
 
 from app.routers import nl_search, search
 
-# Pendiente: detrás del gateway, /docs no encontrará el openapi.json porque el
-# navegador lo pide sin el prefijo. Mira el parámetro root_path de FastAPI.
 app = FastAPI(title="Anime Tracer - anime-api", version="1.0.0")
 
 app.include_router(search.router)

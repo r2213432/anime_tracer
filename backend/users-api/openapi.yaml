@@ -3,8 +3,8 @@
 # Cómo verla: arranca el servicio y abre http://localhost:3000/docs
 # (o http://localhost:8080/api/users/docs a través del gateway).
 #
-# Las rutas de auth están completas y sirven de EJEMPLO. Las de listas y
-# progreso son un esqueleto: sustituye cada "TODO" según las documentes.
+# Auth y listas están completas. Progreso es todavía un esqueleto: sustituye
+# cada "TODO" mirando cómo están hechas las listas.
 # Comprueba el resultado en /docs (hay que reiniciar el servicio para verlo).
 # En YAML manda la indentación: usa espacios, nunca tabuladores.
 
@@ -92,72 +92,150 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
 
   # ---------- Listas ----------
-  # Pistas comunes a listas y progreso:
-  #   - security: [{ bearerAuth: [] }] en todas (ya está puesto).
-  #   - Cada operación declara TODAS sus respuestas; míralas en el controlador.
-  #     Para las repetidas reutiliza:
-  #       "400": { $ref: "#/components/responses/BadRequest" }
-  #       "401": { $ref: "#/components/responses/Unauthorized" }
-  #       "404": { $ref: "#/components/responses/NotFound" }
+  # Cómo se lee: ruta -> método -> qué recibe (parameters, requestBody) y qué
+  # puede responder (responses, una entrada por código HTTP).
+  #
+  # Trucos para repetir menos:
+  #   $ref      "copia aquí" algo definido abajo, en components.
+  #   security  marca que la ruta pide token; Swagger envía la cabecera
+  #             Authorization cuando pulsas "Authorize" arriba.
+  #
+  # Pistas para progreso:
+  #   - Declara TODAS las respuestas de cada operación; míralas en el controlador.
   #   - Un 204 solo lleva description, sin content.
-  #   - Parámetros de ruta: lista "parameters" con name, "in: path",
-  #     "required: true" y schema. El name debe coincidir con el de {llaves}.
-  #     Si lo pones a nivel de la ruta (encima de get/put) vale para todas.
-  #   - Para devolver un array: schema con "type: array" e "items" con un $ref.
+  #   - Los parámetros de ruta puestos a nivel de ruta (encima de get/put) valen
+  #     para todos sus métodos.
   /lists:
     get:
       tags: [lists]
       summary: Listas del usuario
+      description: Primero "pending" y "favourite", después las propias.
       security: [{ bearerAuth: [] }]
       responses:
-        "200": { description: TODO } # array de List
+        "200":
+          description: Todas las listas del usuario, con cuántos animes tiene cada una
+          content:
+            application/json:
+              # Un array: "items" describe cada elemento.
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ListWithCount" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
     post:
       tags: [lists]
-      summary: Crear una lista custom
+      summary: Crear una lista propia (custom)
       security: [{ bearerAuth: [] }]
-      # TODO: requestBody con name (mira su longitud en init.sql)
+      # requestBody = el JSON que manda el cliente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ListName" }
       responses:
-        "201": { description: TODO } # List; falta 409
+        # Los códigos van entre comillas: en YAML las claves son texto.
+        "201":
+          description: Lista creada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/List" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
+  # {id} en la ruta es un parámetro; debe declararse con el mismo nombre.
   /lists/{id}:
-    # TODO: parameters (id)
+    parameters:
+      - { $ref: "#/components/parameters/ListId" }
     patch:
       tags: [lists]
-      summary: Renombrar una lista
+      summary: Renombrar una lista propia
       security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ListName" }
       responses:
-        "200": { description: TODO }
+        "200":
+          description: Lista renombrada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/List" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
     delete:
       tags: [lists]
-      summary: Borrar una lista custom
+      summary: Borrar una lista propia (y sus animes)
       security: [{ bearerAuth: [] }]
       responses:
-        "204": { description: TODO }
+        "204": { description: Lista borrada }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /lists/{id}/items:
-    # TODO: parameters (id)
+    parameters:
+      - { $ref: "#/components/parameters/ListId" }
     get:
       tags: [lists]
       summary: Animes de una lista
+      description: >
+        Devuelve solo los ids de AniList, del más reciente al más antiguo. Los
+        títulos e imágenes se piden a anime-api (/media?ids=1,2,3).
       security: [{ bearerAuth: [] }]
       responses:
-        "200": { description: TODO } # array de ListItem
+        "200":
+          description: Contenido de la lista (puede estar vacía)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ListItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       tags: [lists]
       summary: Añadir un anime a la lista
       security: [{ bearerAuth: [] }]
-      # TODO: requestBody con anilist_id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            # Un schema tan pequeño puede escribirse aquí mismo, sin $ref.
+            schema:
+              type: object
+              required: [anilist_id]
+              properties:
+                anilist_id: { type: integer, minimum: 1, example: 154587 }
       responses:
-        "201": { description: TODO }
+        "201":
+          description: Anime añadido
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ListItem" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /lists/{id}/items/{anilistId}:
-    # TODO: parameters (id y anilistId)
+    parameters:
+      - { $ref: "#/components/parameters/ListId" }
+      - { $ref: "#/components/parameters/AnilistId" }
     delete:
       tags: [lists]
       summary: Quitar un anime de la lista
       security: [{ bearerAuth: [] }]
       responses:
-        "204": { description: TODO }
+        "204": { description: Anime quitado }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   # ---------- Progreso (ya implementado: documéntalo mirando su controlador) ----------
   /progress:
@@ -200,6 +278,21 @@ components:
       scheme: bearer
       bearerFormat: JWT
 
+  # Parámetros reutilizables. "in: path" = va dentro de la URL (la otra opción
+  # habitual es "in: query", lo de detrás del "?"). Los de ruta son obligatorios.
+  parameters:
+    ListId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    AnilistId:
+      name: anilistId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+  # La forma de los datos. "required" lista las propiedades obligatorias.
   schemas:
     Credentials:
       type: object
@@ -219,16 +312,50 @@ components:
       properties:
         token: { type: string }
         user: { $ref: "#/components/schemas/User" }
-    # TODO: schemas List, ListItem y Progress. Sigue el patrón de User: una
-    #   propiedad por cada campo que devuelve el repositorio, con su tipo.
-    #   Fechas: { type: string, format: date-time }.
+    ListName:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 50, example: Para el verano }
+    List:
+      type: object
+      properties:
+        id: { type: integer }
+        # "enum" = solo admite estos valores (los del ENUM de init.sql).
+        type: { type: string, enum: [pending, favourite, custom] }
+        name: { type: string }
+    ListWithCount:
+      # "allOf" = todo lo de List y además lo que sigue.
+      allOf:
+        - { $ref: "#/components/schemas/List" }
+        - type: object
+          properties:
+            item_count: { type: integer, minimum: 0 }
+    ListItem:
+      type: object
+      properties:
+        anilist_id: { type: integer }
+        added_at: { type: string, format: date-time }
+    # TODO: schema Progress, igual que ListItem: una propiedad por cada campo
+    #   que devuelve progress.repository.js.
     Error:
       type: object
       properties:
         code: { type: integer }
         error: { type: string }
 
+  # Respuestas de error que se repiten en muchas rutas.
   responses:
+    Forbidden:
+      description: La lista es del sistema ("pending" o "favourite")
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: Duplicado (nombre de lista o anime ya presente)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
     BadRequest:
       description: Datos inválidos
       content:

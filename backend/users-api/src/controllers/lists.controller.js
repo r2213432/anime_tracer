@@ -1,114 +1,121 @@
 // Controladores de listas.
 //
-// Idea clave de seguridad (léela antes de empezar):
-//   El usuario SIEMPRE sale del token (req.user.sub), nunca del body ni de la
-//   URL. Y cada consulta sobre una lista concreta debe filtrar también por
-//   user_id: "WHERE id = $1 AND user_id = $2". Si solo filtras por id, el
-//   usuario 5 podría leer o borrar la lista 7 del usuario 3 cambiando el
-//   número de la URL (esto se llama IDOR, y es un fallo muy típico).
-//   Si la lista no existe O no es suya -> 404 en los dos casos. No digas 403:
-//   eso confirma que la lista existe.
+// Seguridad: el usuario sale SIEMPRE del token (req.user.sub), nunca del body
+// ni de la URL. Una lista ajena responde 404, igual que una que no existe: así
+// no se puede averiguar qué ids hay probando números (IDOR).
 //
-// Convención de respuestas:
-//   200 -> lectura / modificación correcta
-//   201 -> creado (devuelve el recurso creado)
-//   204 -> borrado correcto, sin body
-//   400 -> datos inválidos (id no numérico, nombre vacío...)
-//   404 -> no existe o no es del usuario
-//   409 -> duplicado (nombre de lista repetido, anime ya en la lista) -> 23505
+// Las listas "pending" y "favourite" las crea el registro. Se les pueden añadir
+// y quitar animes, pero no renombrarlas ni borrarlas (403).
 //
-// Express 5 reenvía al middleware de errores lo que lance una función async,
-// así que solo necesitas try/catch donde quieras traducir un error concreto
-// (como el 23505 a 409, igual que hiciste en signup).
+// Express 5 manda al middleware de errores lo que lance una función async; los
+// try/catch solo traducen el 23505 de Postgres (duplicado) a un 409.
 
-import { noImplementado } from "../utils/http.js";
-// TODO: importa parsearId de ../utils/http.js cuando lo implementes,
-// y las funciones de ../repositories/lists.repository.js que vayas usando.
+import * as lists from "../repositories/lists.repository.js";
+import { parsearId } from "../utils/http.js";
+
+const UNIQUE_VIOLATION = "23505";
+
+function fail(res, code, error) {
+  return res.status(code).json({ code, error });
+}
+
+// Nombre recortado, o null si no vale. 50 es el VARCHAR(50) de init.sql.
+function leerNombre(body) {
+  if (typeof body?.name !== "string") return null;
+  const name = body.name.trim();
+  return name.length >= 1 && name.length <= 50 ? name : null;
+}
+
+// Lo que comparten las rutas con :id. Devuelve la lista del usuario o, si no
+// puede, responde el error y devuelve null (el controlador solo hace return).
+async function buscarListaPropia(req, res) {
+  const listId = parsearId(req.params.id);
+  if (!listId) {
+    fail(res, 400, "id de lista inválido");
+    return null;
+  }
+  const list = await lists.findListById(listId, req.user.sub);
+  if (!list) {
+    fail(res, 404, "lista no encontrada");
+    return null;
+  }
+  return list;
+}
 
 // GET /lists
-// Devuelve las listas del usuario: [{ id, type, name, item_count }]
-// Pista: item_count sale de un LEFT JOIN con list_item + COUNT + GROUP BY.
-//   LEFT y no INNER: con INNER las listas vacías desaparecerían.
-//   Ordénalas para que salgan primero pending y favourite (ORDER BY type).
-// Ojo: COUNT devuelve un bigint, y pg lo convierte en STRING ("3"). Usa
-//   COUNT(li.id)::int en el SQL para que llegue como número.
 export async function getLists(req, res) {
-  return noImplementado(res, "GET /lists");
+  return res.status(200).json(await lists.findListsByUser(req.user.sub));
 }
 
-// POST /lists
-// Body: { "name": string }  -> crea una lista de tipo 'custom'.
-// Pasos:
-//   1. Validar que name es string; hacer trim; longitud entre 1 y 50
-//      (VARCHAR(50) en init.sql).
-//   2. Insertar con type 'custom' FIJO. No aceptes "type" del body: si no, un
-//      usuario podría crear una segunda lista 'favourite'... aunque el índice
-//      user_list_system_idx lo impediría con un 23505, mejor no llegar ahí.
-//   3. 23505 -> 409 (ya tiene una lista con ese nombre, por UNIQUE(user_id, name)).
-//   4. 201 con { id, type, name }.
+// POST /lists  { name }  -> siempre 'custom': el type no se acepta del cliente.
 export async function createList(req, res) {
-  return noImplementado(res, "POST /lists");
+  const name = leerNombre(req.body);
+  if (!name) return fail(res, 400, "el nombre debe tener entre 1 y 50 caracteres");
+  try {
+    return res.status(201).json(await lists.createList(req.user.sub, name));
+  } catch (error) {
+    if (error.code === UNIQUE_VIOLATION) return fail(res, 409, "ya tienes una lista con ese nombre");
+    throw error;
+  }
 }
 
-// PATCH /lists/:id
-// Body: { "name": string }  -> renombra una lista.
-// Pasos:
-//   1. parsearId(req.params.id) -> 400 si es null.
-//   2. Validar name igual que en createList (¿helper compartido?).
-//   3. UPDATE ... SET name = $1 WHERE id = $2 AND user_id = $3 RETURNING ...
-//      Si RETURNING no devuelve filas -> 404.
-//   4. 23505 -> 409.
-// Decisión tuya: ¿se pueden renombrar pending y favourite? Si no, añade
-//   "AND type = 'custom'" y piensa qué código devolver.
+// PATCH /lists/:id  { name }
 export async function renameList(req, res) {
-  return noImplementado(res, "PATCH /lists/:id");
+  const list = await buscarListaPropia(req, res);
+  if (!list) return;
+  if (list.type !== "custom") return fail(res, 403, "esta lista no se puede renombrar");
+  const name = leerNombre(req.body);
+  if (!name) return fail(res, 400, "el nombre debe tener entre 1 y 50 caracteres");
+  try {
+    const renamed = await lists.renameList(list.id, req.user.sub, name);
+    if (!renamed) return fail(res, 404, "lista no encontrada"); // borrada entretanto
+    return res.status(200).json(renamed);
+  } catch (error) {
+    if (error.code === UNIQUE_VIOLATION) return fail(res, 409, "ya tienes una lista con ese nombre");
+    throw error;
+  }
 }
 
-// DELETE /lists/:id
-// Borra una lista custom. Sus items se borran solos por ON DELETE CASCADE.
-// Pasos:
-//   1. parsearId -> 400.
-//   2. DELETE ... WHERE id = $1 AND user_id = $2 AND type = 'custom'
-//      Con rowCount sabes si borró algo: 0 -> 404.
-//   3. 204 sin body.
-// Mejora opcional: distinguir "no existe" (404) de "es una lista del sistema"
-//   (400 o 409) haciendo antes un SELECT. Con el WHERE de arriba ambos dan 404,
-//   que también es aceptable.
+// DELETE /lists/:id  -> sus animes se borran solos (ON DELETE CASCADE).
 export async function deleteList(req, res) {
-  return noImplementado(res, "DELETE /lists/:id");
+  const list = await buscarListaPropia(req, res);
+  if (!list) return;
+  if (list.type !== "custom") return fail(res, 403, "esta lista no se puede borrar");
+  const deleted = await lists.deleteList(list.id, req.user.sub);
+  if (!deleted) return fail(res, 404, "lista no encontrada");
+  return res.status(204).end();
 }
 
-// GET /lists/:id/items
-// Devuelve [{ anilist_id, added_at }] de esa lista, más recientes primero.
-// Ojo: aquí la tabla consultada es list_item, que NO tiene user_id. Para
-//   comprobar que la lista es del usuario:
-//   - opción A: primero findListById(listId, userId) -> si no hay, 404.
-//   - opción B: un JOIN con user_list filtrando por user_list.user_id.
-//   Con la opción B, una lista ajena y una lista vacía dan el mismo [] ...
-//   y deberían dar 404 y 200 respectivamente. Por eso la A es más sencilla.
-// Solo devuelve ids de AniList: el frontend pedirá títulos e imágenes a
-//   anime-api (GET /api/anime/media?ids=1,2,3) en una sola llamada.
+// GET /lists/:id/items  -> solo ids; los títulos los pide el frontend a anime-api.
 export async function getItems(req, res) {
-  return noImplementado(res, "GET /lists/:id/items");
+  const list = await buscarListaPropia(req, res);
+  if (!list) return;
+  return res.status(200).json(await lists.findItems(list.id));
 }
 
-// POST /lists/:id/items
-// Body: { "anilist_id": number }
-// Pasos:
-//   1. parsearId para el :id de la URL y también para body.anilist_id
-//      (que llega como número en JSON, pero valídalo igual).
-//   2. Comprobar que la lista es del usuario (opción A de arriba) -> 404.
-//   3. INSERT en list_item. 23505 -> 409 (ya está en la lista).
-//   4. 201 con { anilist_id, added_at }.
-// No compruebes que el anilist_id existe en AniList: eso lo hace el frontend,
-//   que solo deja añadir animes que ha obtenido de anime-api.
+// POST /lists/:id/items  { anilist_id }
 export async function addItem(req, res) {
-  return noImplementado(res, "POST /lists/:id/items");
+  const list = await buscarListaPropia(req, res);
+  if (!list) return;
+  // Se exige un número de verdad: parsearId aceptaría "21" o true.
+  const value = req.body?.anilist_id;
+  const anilistId = typeof value === "number" ? parsearId(value) : null;
+  if (!anilistId) return fail(res, 400, "anilist_id debe ser un entero positivo");
+  try {
+    return res.status(201).json(await lists.addItem(list.id, anilistId));
+  } catch (error) {
+    if (error.code === UNIQUE_VIOLATION) return fail(res, 409, "ese anime ya está en la lista");
+    throw error;
+  }
 }
 
 // DELETE /lists/:id/items/:anilistId
-// Pasos: parsear los dos ids -> comprobar propiedad de la lista -> DELETE
-//   WHERE list_id = $1 AND anilist_id = $2 -> rowCount 0 -> 404 -> si no, 204.
 export async function removeItem(req, res) {
-  return noImplementado(res, "DELETE /lists/:id/items/:anilistId");
+  const list = await buscarListaPropia(req, res);
+  if (!list) return;
+  const anilistId = parsearId(req.params.anilistId);
+  if (!anilistId) return fail(res, 400, "anilistId inválido");
+  const removed = await lists.removeItem(list.id, anilistId);
+  if (!removed) return fail(res, 404, "ese anime no está en la lista");
+  return res.status(204).end();
 }
