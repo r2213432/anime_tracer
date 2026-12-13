@@ -7,6 +7,7 @@
 // Tailwind: escribe cada clase ENTERA. Si la construyes a trozos (`p-${n}`),
 // no la encuentra y no genera su CSS.
 import { searchAnime, nlSearch, type Anime } from "../api.js";
+import { renderTracking } from "./tracking.js";
 
 // Última búsqueda correcta. La variable sobrevive cuando el router borra la
 // vista; la copia en sessionStorage sobrevive además a recargar la página (se
@@ -99,8 +100,8 @@ export function renderSearch(container: HTMLElement): void {
   container.append(copia);
 }
 
-// Una tarjeta por anime.
-function animeCard(anime: Anime, detail: HTMLElement): HTMLElement {
+// Una tarjeta por anime. La usan también las listas.
+export function animeCard(anime: Anime, detail: HTMLElement): HTMLElement {
   // Fila como en el prototipo (imagen a la izquierda, nombre al lado):
   //   card:  "flex items-center gap-4 rounded-lg border p-2 hover:bg-slate-100"
   //   img:   "w-16 h-24 rounded object-cover"
@@ -155,6 +156,9 @@ function showDetail(anime: Anime, panel: HTMLElement): void {
   episodios.textContent = anime.episodios !== null ? `${anime.episodios}` : "Desconocidos";
   puntuacion.textContent = anime.puntuacion !== null ? `${anime.puntuacion}` : "-";
   temporada.textContent = anime.temporada ?? "Desconocida";
+  // Guardar en lista y progreso (views/tracking.ts). No se espera con await:
+  // la ficha se ve ya y los controles se completan al llegar los datos.
+  void renderTracking(anime, copia.querySelector<HTMLElement>(".js-tracking")!);
   panel.replaceChildren(copia);
   panel.scrollTop = 0; // al abrir, que se vea el principio
 }

@@ -21,7 +21,7 @@
     >
       <div class="flex flex-col gap-4">
         <a href="#/" aria-label="Buscar">🔍</a>
-        <!-- Aquí irán más enlaces a listas -->
+        <a href="#/lists" aria-label="Mis listas">📚</a>
       </div>
       <a href="#/login" aria-label="Login">👤</a>
     </nav>
@@ -109,6 +109,8 @@
          <template id="detail-template">
            <h2 class="js-title font-bold"></h2>
            <img class="rounded object-cover" alt="" />
+           <!-- Hueco para los controles de guardar (tracking-template) -->
+           <div class="js-tracking my-3"></div>
            <p class="js-description whitespace-pre-line"></p>
            <dl class="grid grid-cols-2 gap-2">
              <dt>Estado:</dt>
@@ -196,6 +198,54 @@
             Registrarse
           </button>
         </form>
+      </div>
+    </template>
+
+    <!-- Controles de la ficha cuando hay sesión (views/tracking.ts). -->
+    <template id="tracking-template">
+      <div class="flex flex-col gap-2 rounded-lg bg-slate-100 p-3 text-sm">
+        <form class="js-list-form flex gap-2">
+          <select name="list" aria-label="Lista" class="min-w-0 flex-1 rounded border px-2 py-1" required></select>
+          <button type="submit" class="rounded bg-blue-500 px-3 py-1 text-white disabled:opacity-50">Añadir</button>
+        </form>
+        <form class="js-progress-form flex flex-wrap items-end gap-2">
+          <label>
+            Episodios vistos
+            <input name="episodes" type="number" min="0" step="1" value="0" required class="block w-24 rounded border px-2 py-1" />
+          </label>
+          <label>
+            Estado
+            <select name="status" class="block rounded border px-2 py-1">
+              <option value="watching">Viendo</option>
+              <option value="completed">Completado</option>
+              <option value="paused">En pausa</option>
+              <option value="dropped">Abandonado</option>
+            </select>
+          </label>
+          <button type="submit" class="rounded bg-blue-500 px-3 py-1 text-white disabled:opacity-50">Guardar</button>
+          <button type="button" class="js-remove-progress rounded border px-3 py-1 text-red-600" hidden>Quitar</button>
+        </form>
+        <p class="js-tracking-message" role="status"></p>
+      </div>
+    </template>
+
+    <!-- Vista "Mis listas" (views/lists.ts): listas, sus animes y la ficha. -->
+    <template id="lists-template">
+      <div class="grid gap-6 md:grid-cols-[1fr_20rem]">
+        <section>
+          <div class="js-tabs flex flex-wrap gap-2"></div>
+          <form class="js-new-list mt-3 flex gap-2">
+            <input name="name" type="text" maxlength="50" required placeholder="Nueva lista" aria-label="Nombre de la nueva lista" class="rounded border px-2 py-1" />
+            <button type="submit" class="rounded bg-blue-500 px-4 py-1 text-white">Crear</button>
+          </form>
+          <div class="js-actions mt-3 flex gap-2 text-sm" hidden>
+            <button type="button" class="js-rename rounded border px-2 py-1">Renombrar lista</button>
+            <button type="button" class="js-delete rounded border px-2 py-1 text-red-600">Borrar lista</button>
+          </div>
+          <p class="js-message mt-3 text-sm text-slate-500" role="status"></p>
+          <div class="js-items mt-3 flex flex-col gap-3"></div>
+        </section>
+        <aside class="js-detail sticky top-6 max-h-[calc(100vh-3rem)] self-start overflow-y-auto rounded-xl bg-slate-200 p-4"></aside>
       </div>
     </template>
 
