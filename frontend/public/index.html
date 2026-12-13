@@ -73,7 +73,7 @@
           <p class="js-message mt-2 text-sm text-slate-500" role="status"></p>
           <div class="js-results flex flex-col gap-3 mt-4"></div>
         </section>
-        <aside class="js-detail rounded-xl bg-slate-200 p-4"></aside>
+        <aside class="js-detail rounded-xl bg-slate-200 p-4 sticky top-6 self-start max-h-[calc(100vh-3rem)] overflow-y-auto"></aside>
       </div>
     </template>
 
@@ -82,6 +82,23 @@
            img (w-16 h-24 object-cover)
            div:  h2 .js-title,  p .js-info,  p .js-score
   -->
+    <template id="card-template">
+      <button
+        type="button"
+        class="flex w-full items-center gap-4 rounded-lg border p-2 text-left hover:bg-slate-200"
+
+      >
+        <img
+          class="rounded object-cover h-48 w-32"
+          alt=""
+        />
+        <div>
+          <h2 class="js-title font-bold"></h2>
+          <p class="js-info text-sm text-slate-500"></p>
+          <p class="js-score text-sm text-yellow-600"></p>
+        </div>
+      </button>
+    </template>
 
     <!-- PASO 4b. <template id="detail-template">
          h2 .js-title
@@ -89,6 +106,21 @@
          img
          dl class="grid grid-cols-2 gap-2": Estado, Episodios, Nota, Temporada
   -->
+         <template id="detail-template">
+           <h2 class="js-title font-bold"></h2>
+           <img class="rounded object-cover" alt="" />
+           <p class="js-description whitespace-pre-line"></p>
+           <dl class="grid grid-cols-2 gap-2">
+             <dt>Estado:</dt>
+             <dd class="js-state"></dd>
+             <dt>Episodios:</dt>
+             <dd class="js-episodes"></dd>
+             <dt>Nota:</dt>
+             <dd class="js-rating"></dd>
+             <dt>Temporada:</dt>
+             <dd class="js-season"></dd>
+           </dl>
+         </template>
 
     <!-- PASO 5. <template id="login-template">
          Dos <form> (entrar y registrarse) en "grid md:grid-cols-2 gap-6", como

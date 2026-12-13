@@ -53,7 +53,7 @@ export function renderSearch(container: HTMLElement): void {
   if (lastSearch) {
     input.value = lastSearch.query;
     modeSelect.value = lastSearch.mode;
-    results.replaceChildren(...lastSearch.animes.map(animeCard));
+    results.replaceChildren(...lastSearch.animes.map((anime) => animeCard(anime, detail)));
     if (lastSearch.animes.length === 0) message.textContent = "Sin resultados";
   }
 
@@ -83,7 +83,7 @@ export function renderSearch(container: HTMLElement): void {
         message.textContent = "Sin resultados";
       } else {
         message.textContent = "";
-        results.replaceChildren(...animes.map(animeCard));
+        results.replaceChildren(...animes.map((anime) => animeCard(anime, detail)));
       }
     } catch (error) {
       if (error instanceof Error) {
@@ -100,26 +100,29 @@ export function renderSearch(container: HTMLElement): void {
 }
 
 // Una tarjeta por anime.
-function animeCard(anime: Anime): HTMLElement {
+function animeCard(anime: Anime, detail: HTMLElement): HTMLElement {
   // Fila como en el prototipo (imagen a la izquierda, nombre al lado):
   //   card:  "flex items-center gap-4 rounded-lg border p-2 hover:bg-slate-100"
   //   img:   "w-16 h-24 rounded object-cover"
   //   title: "font-bold"          info y score: "text-sm text-slate-500"
   // Para poner título, info y score en columna, mételos en un <div>: con
   // "flex" en la tarjeta, cada hijo directo ocupa una columna.
-  let card = document.createElement("a");
-  card.href = `#/anime/${anime.id}`;
-  let img = document.createElement("img");
+  const t = document.getElementById("card-template") as HTMLTemplateElement;
+  const copia = t.content.cloneNode(true) as DocumentFragment;
+  const button = copia.querySelector<HTMLButtonElement>('button')!;
+  const img = copia.querySelector<HTMLImageElement>("img")!;
+  const title = copia.querySelector<HTMLElement>(".js-title")!;
+  const info = copia.querySelector<HTMLElement>(".js-info")!;
+  const score = copia.querySelector<HTMLElement>(".js-score")!;
+  // "detail" es el panel que renderSearch pasó como parámetro. La función del
+  // clic lo recuerda, igual que recuerda "anime".
+  button.addEventListener("click", () => showDetail(anime, detail));
   img.src = anime.imagen;
   img.alt = anime.titulo;
-  let title = document.createElement("h2");
   title.textContent = anime.titulo;
-  let info = document.createElement("p");
   info.textContent = `${anime.temporada ?? ""} ${anime.estado ?? ""}`.trim();
-  let score = document.createElement("p");
   score.textContent = anime.puntuacion !== null ? `Puntuación: ${anime.puntuacion}` : "";
-  card.append(img, title, info, score);
-  return card;
+  return button;
 }
 
 // Ficha en el panel derecho (prototipo): nombre, descripción, imagen grande y
@@ -135,5 +138,23 @@ function animeCard(anime: Anime): HTMLElement {
 // Para abrirla: en la tarjeta, cambia el <a> por un <button type="button">
 // (con "w-full text-left") y añade un "click" que llame a esta función.
 function showDetail(anime: Anime, panel: HTMLElement): void {
-  // TODO
+  const t = document.getElementById("detail-template") as HTMLTemplateElement;
+  const copia = t.content.cloneNode(true) as DocumentFragment;
+  const title = copia.querySelector<HTMLElement>(".js-title")!;
+  const description = copia.querySelector<HTMLElement>(".js-description")!;
+  const img = copia.querySelector<HTMLImageElement>("img")!;
+  const estado = copia.querySelector<HTMLElement>(".js-state")!;
+  const episodios = copia.querySelector<HTMLElement>(".js-episodes")!;
+  const puntuacion = copia.querySelector<HTMLElement>(".js-rating")!;
+  const temporada = copia.querySelector<HTMLElement>(".js-season")!;
+  title.textContent = anime.titulo;
+  description.textContent = anime.descripcion ?? "Sin descripción";
+  img.src = anime.imagen;
+  img.alt = anime.titulo;
+  estado.textContent = anime.estado ?? "Desconocido";
+  episodios.textContent = anime.episodios !== null ? `${anime.episodios}` : "Desconocidos";
+  puntuacion.textContent = anime.puntuacion !== null ? `${anime.puntuacion}` : "-";
+  temporada.textContent = anime.temporada ?? "Desconocida";
+  panel.replaceChildren(copia);
+  panel.scrollTop = 0; // al abrir, que se vea el principio
 }
