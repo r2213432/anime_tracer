@@ -1,10 +1,6 @@
-// Rutas de autenticación.
-// Este router se monta en app.js sobre la raíz ("/").
-// El gateway de nginx quita el prefijo /api/users/, por lo que:
-//   /api/users/signup -> este router recibe /signup
-//   /api/users/login  -> este router recibe /login
-//   /api/users/logout -> este router recibe /logout
-//   /api/users/me     -> este router recibe /me  (protegida)
+// Authentication routes, mounted on "/" in app.js.
+// The nginx gateway strips the /api/users/ prefix, so /api/users/signup arrives
+// here as /signup (same for /login, /logout and /me).
 
 import { Router } from "express";
 import { signup, login, logout, me } from "../controllers/auth.controller.js";

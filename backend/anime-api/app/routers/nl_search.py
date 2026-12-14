@@ -1,4 +1,4 @@
-# Búsqueda en lenguaje natural: la funcionalidad principal del proyecto.
+# Natural-language search: the main feature of the project.
 from fastapi import APIRouter, HTTPException
 
 from app.schemas import Anime, NLSearchRequest
@@ -8,26 +8,18 @@ router = APIRouter(tags=["anime"])
 
 @router.post("/nl-search", response_model=list[Anime])
 async def nl_search(body: NLSearchRequest):
-    """De "un chico que quiere ser el rey de los piratas" a fichas de anime."""
-    # Pasos:
-    #   1. titles = await gemini.guess_titles(body.description)
-    #   2. Por cada título, anilist.search_anime(titulo, limit=1).
-    #      Cada uno es una petición a AniList: con 5 títulos, el límite de 30
-    #      por minuto da para 6 búsquedas. Aquí la caché ayuda mucho.
-    #   3. Quitar repetidos por id, conservando el orden.
-    #   4. Devolver la lista.
-    # Opcional, para el final: exigir el JWT de users-api en esta ruta, para
-    # que nadie gaste tu cuota de Gemini. Necesitaría la librería PyJWT en
-    # requirements.txt y una dependencia con Depends que verifique con HS256.
+    """From "a boy who wants to be king of the pirates" to anime details panels."""
+    # Each title costs one AniList request, which counts towards its limit of
+    # 30 per minute.
     titles = await gemini.guess_titles(body.description, limit=5)
-    resultados = []
+    results = []
     for title in titles:
         animes = await anilist.search_anime(title, limit=1)
-        resultados.extend(animes)
-    # Quitar repetidos por id, conservando el orden.
+        results.extend(animes)
+    # Remove duplicates by id, keeping the order.
     seen_ids = set()
     unique_results = []
-    for anime in resultados:
+    for anime in results:
         if anime.id not in seen_ids:
             seen_ids.add(anime.id)
             unique_results.append(anime)

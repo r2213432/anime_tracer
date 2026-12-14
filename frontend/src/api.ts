@@ -1,24 +1,23 @@
-// Todo lo que habla con el backend. Las vistas NO usan fetch directamente.
-// Las rutas son relativas y pasan por el gateway: /api/users/... y /api/anime/...
+// Everything that talks to the backend. Views do NOT use fetch directly.
+// Paths are relative and go through the gateway: /api/users/... and /api/anime/...
 
 import { authHeaders } from "./auth.js";
 
-// Forma de un anime tal como lo devuelve anime-api (schemas.py).
-// "string | null" es el equivalente a tu "str | None".
+// Shape of an anime exactly as anime-api returns it (schemas.py).
 export interface Anime {
   id: number;
-  titulo: string;
-  imagen: string;
-  descripcion: string | null;
-  estado: string | null;
-  episodios: number | null;
-  puntuacion: number | null;
-  temporada: string | null;
+  title: string;
+  image: string;
+  description: string | null;
+  status: string | null;
+  episodes: number | null;
+  score: number | null;
+  season: string | null;
 }
 
 
-// Error de la API que además guarda el código HTTP (404, 401...), para que
-// quien llama pueda distinguir casos.
+// API error that also keeps the HTTP code (404, 401...), so that callers can
+// tell cases apart.
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -31,31 +30,35 @@ export class ApiError extends Error {
 export async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, { ...options, headers: { ...authHeaders(), ...(options.body ? { "Content-Type": "application/json" } : {}) } });
   if (!res.ok) {
-    let mensaje = `Error ${res.status}`;
+    let errorMessage = `Error ${res.status}`;
     try{
       const data = await res.json();
       if ("error" in data && typeof data.error === "string") {
-        mensaje = data.error;
+        errorMessage = data.error;
       } else if (typeof data.detail === "string") {
-        mensaje = Array.isArray(data.detail) ? data.detail.join(", ") : data.detail;
+        errorMessage = data.detail;
+      } else if (Array.isArray(data.detail)) {
+        // FastAPI validation errors (422): [{ loc: ["body", "description"], msg }]
+        errorMessage = data.detail
+          .map((item: { loc: (string | number)[]; msg: string }) => `${item.loc.at(-1)}: ${item.msg}`)
+          .join(", ");
       }
     } catch {
-      // Ignorar errores al parsear JSON
+      // Ignore JSON parsing errors
     }
-    throw new ApiError(res.status, mensaje);
+    throw new ApiError(res.status, errorMessage);
   }
   if (res.status === 204) {
-    return {} as T; // No hay cuerpo, devolvemos un objeto vacío.
+    return {} as T; // No body, return an empty object.
   }
   return res.json() as T;
 }
 
-// Ya funciona. Cuando tengas request(), déjala en una línea.
 export async function searchAnime(query: string): Promise<Anime[]> {
   return request<Anime[]>(`/api/anime/search?q=${encodeURIComponent(query)}`);
 }
 
-// POST /api/anime/nl-search con { description } como JSON.
+// POST /api/anime/nl-search with { description } as JSON.
 export async function nlSearch(description: string): Promise<Anime[]> {
   return request<Anime[]>("/api/anime/nl-search", {
     method: "POST",
@@ -63,8 +66,8 @@ export async function nlSearch(description: string): Promise<Anime[]> {
   });
 }
 
-// GET /media?ids=1,5,21 admite como mucho 50 ids y no respeta el orden pedido:
-// se trocea y se reordena. Los ids que AniList no devuelva se omiten.
+// GET /media?ids=1,5,21 accepts at most 50 ids and does not keep the requested
+// order, so ids are chunked and reordered. Ids AniList does not return are skipped.
 export async function getAnimes(ids: number[]): Promise<Anime[]> {
   const byId = new Map<number, Anime>();
   for (let start = 0; start < ids.length; start += 50) {
@@ -75,12 +78,12 @@ export async function getAnimes(ids: number[]): Promise<Anime[]> {
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
-// ---------- Listas (users-api, piden token) ----------
+// ---------- Lists (users-api, require a token) ----------
 export interface AnimeList {
   id: number;
   type: "pending" | "favourite" | "custom";
   name: string;
-  item_count?: number; // solo lo trae GET /lists
+  item_count?: number; // only returned by GET /lists
 }
 
 export function getLists(): Promise<AnimeList[]> {
@@ -114,7 +117,7 @@ export function removeFromList(id: number, anilistId: number): Promise<void> {
   return request<void>(`/api/users/lists/${id}/items/${anilistId}`, { method: "DELETE" });
 }
 
-// ---------- Progreso (users-api, pide token) ----------
+// ---------- Progress (users-api, requires a token) ----------
 export type WatchStatus = "watching" | "completed" | "paused" | "dropped";
 
 export interface Progress {
@@ -123,7 +126,7 @@ export interface Progress {
   status: WatchStatus;
 }
 
-// Que no haya progreso (404) es normal, no un error: devuelve null.
+// Having no progress (404) is normal, not an error: returns null.
 export async function getProgress(anilistId: number): Promise<Progress | null> {
   try {
     return await request<Progress>(`/api/users/progress/${anilistId}`);

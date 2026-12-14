@@ -1,10 +1,7 @@
-// Rutas de listas. Se monta en app.js sobre "/lists", así que:
-//   /api/users/lists              -> este router recibe /
-//   /api/users/lists/7/items      -> este router recibe /7/items
-//
-// TODAS las rutas de este router son privadas: router.use(requireAuth) se
-// ejecuta antes que cualquiera de ellas. Como el router está montado en
-// "/lists", no afecta a /login ni a /signup.
+// List routes, mounted on "/lists" in app.js
+// (/api/users/lists/7/items arrives here as /7/items).
+// All of them are private. Because the router is mounted on "/lists",
+// router.use(requireAuth) does not affect /login or /signup.
 
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.middleware.js";
@@ -16,13 +13,13 @@ import {
 const router = Router();
 router.use(requireAuth);
 
-// Listas del usuario
+// The user's lists
 router.get("/", getLists);
 router.post("/", createList);
 router.patch("/:id", renameList);
 router.delete("/:id", deleteList);
 
-// Animes dentro de una lista
+// Anime inside a list
 router.get("/:id/items", getItems);
 router.post("/:id/items", addItem);
 router.delete("/:id/items/:anilistId", removeItem);

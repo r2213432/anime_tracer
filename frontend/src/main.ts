@@ -1,27 +1,27 @@
-// Punto de entrada de la SPA: decide qué vista pintar según la URL.
-// OJO: en los imports hay que escribir la extensión .js aunque el archivo
-// sea .ts. El navegador carga el .js ya compilado.
+// SPA entry point: decides which view to render based on the URL.
+// Imports need the .js extension even though the source file is .ts, because the
+// browser loads the compiled .js.
 import { renderSearch } from "./views/search.js";
 import { renderLogin } from "./views/login.js";
 import { renderLists } from "./views/lists.js";
 const app = document.getElementById("app") as HTMLElement;
 
-// Router por hash: lo que va detrás de "#" no llega al servidor, y al cambiar
-// se dispara el evento "hashchange" sin recargar la página.
-//   #/            -> búsqueda
-//   #/anime/21    -> ficha          (opcional: la ficha ya sale en el panel)
-//   #/login       -> login/registro
-//   #/lists       -> mis listas (pide sesión)
+// Hash router: whatever follows "#" never reaches the server, and changing it
+// fires "hashchange" without reloading the page.
+//   #/            -> search
+//   #/anime/21    -> anime details  (placeholder: details are shown in the panel)
+//   #/login       -> log in / sign up
+//   #/lists       -> my lists (requires a session)
 function router(): void {
-  const ruta = location.hash || "#/";
+  const route = location.hash || "#/";
   app.replaceChildren();
-  const partes = ruta.split("/");
-  if (partes[1] === "anime" && partes[2]) {
-    // Aquí iría la ficha de anime, que aún no existe.
-    app.textContent = `Ficha de anime ${partes[2]} (pendiente)`;
-  } else if (partes[1] === "login") {
+  const parts = route.split("/");
+  if (parts[1] === "anime" && parts[2]) {
+    // This page does not exist yet.
+    app.textContent = `Anime details ${parts[2]} (coming soon)`;
+  } else if (parts[1] === "login") {
     renderLogin(app);
-  } else if (partes[1] === "lists") {
+  } else if (parts[1] === "lists") {
     renderLists(app);
   } else {
     renderSearch(app);
@@ -30,4 +30,3 @@ function router(): void {
 
 window.addEventListener("hashchange", router);
 router();
-

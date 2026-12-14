@@ -1,4 +1,4 @@
-# Compose lo carga solo: abre puertos para probar desde tu máquina.
+# Loaded automatically by Compose: publishes ports for testing from the host.
 services:
   db:
     ports:

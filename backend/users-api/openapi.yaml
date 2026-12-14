@@ -1,23 +1,13 @@
-# Documentación OpenAPI 3.1 de users-api (la pide el enunciado).
-#
-# Cómo verla: arranca el servicio y abre http://localhost:3000/docs
-# (o http://localhost:8080/api/users/docs a través del gateway).
-#
-# Comprueba los cambios en /docs (con docker: docker compose up -d --build
-# users-api, porque el yaml va dentro de la imagen).
-# En YAML manda la indentación: usa espacios, nunca tabuladores.
-
 openapi: 3.1.0
 info:
   title: Anime Tracer – users-api
   version: 1.0.0
-  description: Usuarios, listas y progreso de visionado. Node.js + Express + PostgreSQL.
+  description: Users, lists and watch progress. Node.js + Express + PostgreSQL.
 servers:
-  # Swagger UI muestra un desplegable para elegir a cuál mandar las peticiones.
   - url: http://localhost:3000
-    description: En local (pnpm dev)
+    description: Local (pnpm dev)
   - url: http://localhost:8080/api/users
-    description: A través del gateway (docker compose)
+    description: Through the gateway (docker compose)
 
 tags:
   - name: auth
@@ -28,7 +18,7 @@ paths:
   /signup:
     post:
       tags: [auth]
-      summary: Registrar un usuario
+      summary: Register a user
       requestBody:
         required: true
         content:
@@ -36,13 +26,13 @@ paths:
             schema: { $ref: "#/components/schemas/Credentials" }
       responses:
         "201":
-          description: Usuario creado
+          description: User created
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AuthResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "409":
-          description: El nombre de usuario ya existe
+          description: The user name already exists
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -50,7 +40,7 @@ paths:
   /login:
     post:
       tags: [auth]
-      summary: Iniciar sesión
+      summary: Log in
       requestBody:
         required: true
         content:
@@ -58,13 +48,13 @@ paths:
             schema: { $ref: "#/components/schemas/Credentials" }
       responses:
         "200":
-          description: Login correcto
+          description: Login successful
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AuthResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401":
-          description: Credenciales incorrectas
+          description: Incorrect credentials
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -72,62 +62,51 @@ paths:
   /logout:
     post:
       tags: [auth]
-      summary: Cerrar sesión (el cliente borra el token)
+      summary: Log out (the client deletes the token)
       responses:
-        "204": { description: Sesión cerrada }
+        "204": { description: Logged out }
 
   /me:
     get:
       tags: [auth]
-      summary: Perfil del usuario logueado
+      summary: Profile of the logged-in user
       security: [{ bearerAuth: [] }]
       responses:
         "200":
-          description: Perfil
+          description: Profile
           content:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  # ---------- Listas ----------
-  # Cómo se lee: ruta -> método -> qué recibe (parameters, requestBody) y qué
-  # puede responder (responses, una entrada por código HTTP).
-  #
-  # Trucos para repetir menos:
-  #   $ref      "copia aquí" algo definido abajo, en components.
-  #   security  marca que la ruta pide token; Swagger envía la cabecera
-  #             Authorization cuando pulsas "Authorize" arriba.
   /lists:
     get:
       tags: [lists]
-      summary: Listas del usuario
-      description: Primero "pending" y "favourite", después las propias.
+      summary: The user's lists
+      description: Returns "pending" and "favourite" first, then the custom ones.
       security: [{ bearerAuth: [] }]
       responses:
         "200":
-          description: Todas las listas del usuario, con cuántos animes tiene cada una
+          description: All the user's lists, with the number of anime in each one
           content:
             application/json:
-              # Un array: "items" describe cada elemento.
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/ListWithCount" }
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
       tags: [lists]
-      summary: Crear una lista propia (custom)
+      summary: Create a custom list
       security: [{ bearerAuth: [] }]
-      # requestBody = el JSON que manda el cliente.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ListName" }
       responses:
-        # Los códigos van entre comillas: en YAML las claves son texto.
         "201":
-          description: Lista creada
+          description: List created
           content:
             application/json:
               schema: { $ref: "#/components/schemas/List" }
@@ -135,13 +114,12 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "409": { $ref: "#/components/responses/Conflict" }
 
-  # {id} en la ruta es un parámetro; debe declararse con el mismo nombre.
   /lists/{id}:
     parameters:
       - { $ref: "#/components/parameters/ListId" }
     patch:
       tags: [lists]
-      summary: Renombrar una lista propia
+      summary: Rename a custom list
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -150,7 +128,7 @@ paths:
             schema: { $ref: "#/components/schemas/ListName" }
       responses:
         "200":
-          description: Lista renombrada
+          description: List renamed
           content:
             application/json:
               schema: { $ref: "#/components/schemas/List" }
@@ -161,10 +139,10 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
     delete:
       tags: [lists]
-      summary: Borrar una lista propia (y sus animes)
+      summary: Delete a custom list (and its anime)
       security: [{ bearerAuth: [] }]
       responses:
-        "204": { description: Lista borrada }
+        "204": { description: List deleted }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -175,14 +153,14 @@ paths:
       - { $ref: "#/components/parameters/ListId" }
     get:
       tags: [lists]
-      summary: Animes de una lista
+      summary: Anime in a list
       description: >
-        Devuelve solo los ids de AniList, del más reciente al más antiguo. Los
-        títulos e imágenes se piden a anime-api (/media?ids=1,2,3).
+        Returns only the AniList ids, newest first. Titles and images are
+        requested from anime-api (/media?ids=1,2,3).
       security: [{ bearerAuth: [] }]
       responses:
         "200":
-          description: Contenido de la lista (puede estar vacía)
+          description: List contents (may be empty)
           content:
             application/json:
               schema:
@@ -193,13 +171,12 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     post:
       tags: [lists]
-      summary: Añadir un anime a la lista
+      summary: Add an anime to the list
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
         content:
           application/json:
-            # Un schema tan pequeño puede escribirse aquí mismo, sin $ref.
             schema:
               type: object
               required: [anilist_id]
@@ -207,7 +184,7 @@ paths:
                 anilist_id: { type: integer, minimum: 1, example: 154587 }
       responses:
         "201":
-          description: Anime añadido
+          description: Anime added
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ListItem" }
@@ -222,30 +199,28 @@ paths:
       - { $ref: "#/components/parameters/AnilistId" }
     delete:
       tags: [lists]
-      summary: Quitar un anime de la lista
+      summary: Remove an anime from the list
       security: [{ bearerAuth: [] }]
       responses:
-        "204": { description: Anime quitado }
+        "204": { description: Anime removed }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  # ---------- Progreso ----------
   /progress:
     get:
       tags: [progress]
-      summary: Todo el progreso del usuario
-      description: Lo último actualizado primero. Sin progreso devuelve [].
+      summary: All of the user's progress
+      description: Most recently updated first. Returns [] when there is no progress.
       security: [{ bearerAuth: [] }]
       parameters:
-        # "in: query" = va detrás del "?": /progress?status=watching
         - name: status
           in: query
           required: false
           schema: { $ref: "#/components/schemas/WatchStatus" }
       responses:
         "200":
-          description: Progreso de cada anime (puede estar vacío)
+          description: Progress for each anime (may be empty)
           content:
             application/json:
               schema:
@@ -259,11 +234,11 @@ paths:
       - { $ref: "#/components/parameters/AnilistId" }
     get:
       tags: [progress]
-      summary: Progreso de un anime
+      summary: Progress for one anime
       security: [{ bearerAuth: [] }]
       responses:
         "200":
-          description: Progreso de ese anime
+          description: Progress for that anime
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Progress" }
@@ -272,13 +247,12 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     put:
       tags: [progress]
-      summary: Crear o sustituir el progreso
+      summary: Create or replace progress
       description: >
-        Si no existe la fila la crea, y si existe la sustituye entera. Un campo
-        que no se envíe toma su valor por defecto, no conserva el anterior.
+        Creates the row if it does not exist, otherwise replaces it entirely. An
+        omitted field takes its default value instead of keeping the previous one.
       security: [{ bearerAuth: [] }]
       requestBody:
-        # El JSON es obligatorio, aunque puede ir vacío: {}
         required: true
         content:
           application/json:
@@ -291,7 +265,7 @@ paths:
                   default: watching
       responses:
         "200":
-          description: Progreso guardado
+          description: Progress saved
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Progress" }
@@ -299,10 +273,10 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
     delete:
       tags: [progress]
-      summary: Borrar el progreso
+      summary: Delete progress
       security: [{ bearerAuth: [] }]
       responses:
-        "204": { description: Progreso borrado }
+        "204": { description: Progress deleted }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -314,8 +288,6 @@ components:
       scheme: bearer
       bearerFormat: JWT
 
-  # Parámetros reutilizables. "in: path" = va dentro de la URL (la otra opción
-  # habitual es "in: query", lo de detrás del "?"). Los de ruta son obligatorios.
   parameters:
     ListId:
       name: id
@@ -328,7 +300,6 @@ components:
       required: true
       schema: { type: integer, minimum: 1 }
 
-  # La forma de los datos. "required" lista las propiedades obligatorias.
   schemas:
     Credentials:
       type: object
@@ -352,16 +323,14 @@ components:
       type: object
       required: [name]
       properties:
-        name: { type: string, minLength: 1, maxLength: 50, example: Para el verano }
+        name: { type: string, minLength: 1, maxLength: 50, example: Summer watchlist }
     List:
       type: object
       properties:
         id: { type: integer }
-        # "enum" = solo admite estos valores (los del ENUM de init.sql).
         type: { type: string, enum: [pending, favourite, custom] }
         name: { type: string }
     ListWithCount:
-      # "allOf" = todo lo de List y además lo que sigue.
       allOf:
         - { $ref: "#/components/schemas/List" }
         - type: object
@@ -372,7 +341,6 @@ components:
       properties:
         anilist_id: { type: integer }
         added_at: { type: string, format: date-time }
-    # Definido una vez y usado en el filtro, en el body y en la respuesta.
     WatchStatus:
       type: string
       enum: [watching, completed, paused, dropped]
@@ -389,30 +357,29 @@ components:
         code: { type: integer }
         error: { type: string }
 
-  # Respuestas de error que se repiten en muchas rutas.
   responses:
     Forbidden:
-      description: La lista es del sistema ("pending" o "favourite")
+      description: The list is a system list ("pending" or "favourite")
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Conflict:
-      description: Duplicado (nombre de lista o anime ya presente)
+      description: Duplicate (list name or anime already present)
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     BadRequest:
-      description: Datos inválidos
+      description: Invalid data
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
-      description: Falta el token o no es válido
+      description: The token is missing or invalid
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     NotFound:
-      description: No existe o no pertenece al usuario
+      description: Does not exist or does not belong to the user
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

@@ -1,72 +1,68 @@
-// Controladores de progreso (tabla user_anime_progress).
-// Una fila por (usuario, anime): episodios vistos y estado.
-//
-// Aquí la propiedad es más sencilla que en listas: la tabla YA tiene user_id,
-// así que basta con filtrar siempre por user_id = req.user.sub.
+// Progress controllers (user_anime_progress table): one row per (user, anime).
+// The table has user_id, so every query filters by user_id = req.user.sub.
 
 import { findProgress, deleteProgress as delete_progress, findAllProgress, upsertProgress as upsert_progress } from "../repositories/progress.repository.js";
-import { parsearId, MAX_INT } from "../utils/http.js";
+import { parseId, MAX_INT } from "../utils/http.js";
 
-// Valores permitidos de status: deben coincidir con el ENUM watch_status de init.sql.
-export const ESTADOS = ["watching", "completed", "paused", "dropped"];
+// Allowed status values: they must match the watch_status ENUM in init.sql.
+export const STATUSES = ["watching", "completed", "paused", "dropped"];
 
 // GET /progress?status=watching
-// Progreso del usuario, lo último visto primero. El filtro status es opcional.
+// The user's progress, most recently updated first. The status filter is optional.
 export async function getAllProgress(req, res) {
   const user_id = req.user.sub;
   const status = req.query.status;
-  if (status && !ESTADOS.includes(status)){
-    return res.status(400).json({code: 400, error: "status inválido"});
+  if (status && !STATUSES.includes(status)){
+    return res.status(400).json({code: 400, error: "invalid status"});
   }
-  // Una lista vacía es un 200 con [], no un 404.
-  const progreso = await findAllProgress(user_id, status);
-  return res.status(200).json(progreso);
+  // An empty list is a 200 with [], not a 404.
+  const progress = await findAllProgress(user_id, status);
+  return res.status(200).json(progress);
 }
 
 // GET /progress/:anilistId
-// La fila de ese anime, o 404 si el usuario no tiene progreso.
+// The row for that anime, or 404 if the user has no progress.
 export async function getProgress(req, res) {
-  const anilistId = parsearId(req.params.anilistId);
-  if (!anilistId) return res.status(400).json({code: 400, error: "anilistId inválido"});  
+  const anilistId = parseId(req.params.anilistId);
+  if (!anilistId) return res.status(400).json({code: 400, error: "invalid anilistId"});  
   const user_id = req.user.sub;
-  const progreso = await findProgress(user_id, anilistId);
-  if (!progreso) return res.status(404).json({code:404, error: "No hay progreso para este anime y usuario"});
-  return res.status(200).json(progreso);
+  const progress = await findProgress(user_id, anilistId);
+  if (!progress) return res.status(404).json({code:404, error: "No progress for this anime and user"});
+  return res.status(200).json(progress);
 }
 
-// PUT /progress/:anilistId
-// Body: { "episodes_watched"?: number, "status"?: string }
-// Upsert: crea la fila si no existe y la sustituye si existe. Por eso un campo
-// que no venga toma su valor por defecto (0 y 'watching'), no conserva el anterior.
+// PUT /progress/:anilistId  { episodes_watched?, status? }
+// Upsert: creates the row or replaces it, so an omitted field takes its default
+// (0 and 'watching') instead of keeping the previous value.
 export async function upsertProgress(req, res) {
-  const anilistId = parsearId(req.params.anilistId);
-  if (!anilistId) return res.status(400).json({code: 400, error: "anilistId inválido"});
+  const anilistId = parseId(req.params.anilistId);
+  if (!anilistId) return res.status(400).json({code: 400, error: "invalid anilistId"});
   const body = req.body;
   if (typeof body !== "object" || body === null) {
-    return res.status(400).json({code: 400, error: "body inválido"});
+    return res.status(400).json({code: 400, error: "invalid body"});
   }
   let episodes = body.episodes_watched;
   if (episodes === undefined) episodes = 0;
   if (!Number.isInteger(episodes) || episodes < 0 || episodes > MAX_INT) {
-    return res.status(400).json({code: 400, error: "episodes_watched inválido"});
+    return res.status(400).json({code: 400, error: "invalid episodes_watched"});
   }
   let status = body.status;
   if (status === undefined) status = "watching";
-  if (!ESTADOS.includes(status)) {
-    return res.status(400).json({code: 400, error: "status inválido"});
+  if (!STATUSES.includes(status)) {
+    return res.status(400).json({code: 400, error: "invalid status"});
   }
   const user_id = req.user.sub;
-  const progreso = await upsert_progress(user_id, anilistId, episodes, status);
-  return res.status(200).json(progreso);
+  const progress = await upsert_progress(user_id, anilistId, episodes, status);
+  return res.status(200).json(progress);
 }
 
 // DELETE /progress/:anilistId
-// 204, o 404 si no había progreso de ese anime.
+// 204, or 404 if there was no progress for that anime.
 export async function deleteProgress(req, res) {
-  const anilistId = parsearId(req.params.anilistId);
-  if (!anilistId) return res.status(400).json({code: 400, error: "anilistId inválido"});
+  const anilistId = parseId(req.params.anilistId);
+  if (!anilistId) return res.status(400).json({code: 400, error: "invalid anilistId"});
   const user_id = req.user.sub;
-  const eliminado = await delete_progress(user_id, anilistId);
-  if (!eliminado) return res.status(404).json({code:404, error: "No hay progreso para este anime y usuario"});
+  const deleted = await delete_progress(user_id, anilistId);
+  if (!deleted) return res.status(404).json({code:404, error: "No progress for this anime and user"});
   return res.status(204).send();
 }

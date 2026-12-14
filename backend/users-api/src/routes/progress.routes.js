@@ -1,7 +1,6 @@
-// Rutas de progreso de visionado. Se monta en app.js sobre "/progress":
-//   /api/users/progress          -> este router recibe /
-//   /api/users/progress/21       -> este router recibe /21   (21 = anilist_id)
-// Todas privadas, igual que las listas.
+// Watch progress routes, mounted on "/progress" in app.js
+// (/api/users/progress/21 arrives here as /21, where 21 = anilist_id).
+// All private, like the lists.
 
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.middleware.js";

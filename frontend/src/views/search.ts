@@ -1,23 +1,19 @@
-// Vista de búsqueda: un formulario, la lista de resultados y la ficha.
+// Search view: a form, the result list and the details panel.
 //
-// Seguridad: los títulos y descripciones vienen de fuera. Crea los elementos
-// con document.createElement y pon el texto con textContent, nunca innerHTML
-// con datos dentro.
-//
-// Tailwind: escribe cada clase ENTERA. Si la construyes a trozos (`p-${n}`),
-// no la encuentra y no genera su CSS.
+// Security: titles and descriptions come from outside, so they are set with
+// textContent, never with innerHTML.
 import { searchAnime, nlSearch, type Anime } from "../api.js";
 import { renderTracking } from "./tracking.js";
 
-// Última búsqueda correcta. La variable sobrevive cuando el router borra la
-// vista; la copia en sessionStorage sobrevive además a recargar la página (se
-// borra al cerrar la pestaña).
+// Last successful search. The variable survives the router clearing the view;
+// the sessionStorage copy also survives a page reload (it is deleted when the
+// tab is closed).
 type Search = { query: string; mode: string; animes: Anime[] };
 const SEARCH_KEY = "anime_tracer_last_search";
 let lastSearch: Search | null = loadSearch();
 
-// sessionStorage solo guarda texto: se convierte con JSON. El try cubre un
-// texto corrupto o un navegador que no deje usar el almacenamiento.
+// sessionStorage only stores text, hence JSON. The try covers corrupt text or a
+// browser that does not allow using the storage.
 function loadSearch(): Search | null {
   try {
     return JSON.parse(sessionStorage.getItem(SEARCH_KEY) ?? "null") as Search | null;
@@ -31,41 +27,40 @@ function saveSearch(search: Search): void {
   try {
     sessionStorage.setItem(SEARCH_KEY, JSON.stringify(search));
   } catch {
-    // Sin almacenamiento, queda solo la copia en memoria.
+    // Without storage, only the in-memory copy remains.
   }
 }
 
-// Pinta la vista dentro de "container". La llama el router.
+// Renders the view inside "container". Called by the router.
 export function renderSearch(container: HTMLElement): void {
-  // El HTML y sus clases están en index.html: aquí se copia la plantilla y se
-  // localizan las piezas. Hay que buscarlas ANTES del append del final, porque
-  // entonces "copia" se queda vacía. El "!" promete a TS que el elemento existe.
+  // Elements must be looked up BEFORE the final append, because appending
+  // leaves the fragment empty.
   const template = document.getElementById("search-template") as HTMLTemplateElement;
-  const copia = template.content.cloneNode(true) as DocumentFragment;
-  const form = copia.querySelector("form")!;
-  const input = copia.querySelector<HTMLInputElement>('[name="query"]')!;
-  const modeSelect = copia.querySelector<HTMLSelectElement>('[name="mode"]')!;
-  const button = copia.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-  const message = copia.querySelector<HTMLElement>(".js-message")!;
-  const results = copia.querySelector<HTMLElement>(".js-results")!;
-  const detail = copia.querySelector<HTMLElement>(".js-detail")!; // para showDetail
+  const fragment = template.content.cloneNode(true) as DocumentFragment;
+  const form = fragment.querySelector("form")!;
+  const input = fragment.querySelector<HTMLInputElement>('[name="query"]')!;
+  const modeSelect = fragment.querySelector<HTMLSelectElement>('[name="mode"]')!;
+  const button = fragment.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const message = fragment.querySelector<HTMLElement>(".js-message")!;
+  const results = fragment.querySelector<HTMLElement>(".js-results")!;
+  const detail = fragment.querySelector<HTMLElement>(".js-detail")!; // for showDetail
 
-  // Al volver a la vista, restaura el texto, el modo y los resultados.
+  // When coming back to the view, restore the text, the mode and the results.
   if (lastSearch) {
     input.value = lastSearch.query;
     modeSelect.value = lastSearch.mode;
     results.replaceChildren(...lastSearch.animes.map((anime) => animeCard(anime, detail)));
-    if (lastSearch.animes.length === 0) message.textContent = "Sin resultados";
+    if (lastSearch.animes.length === 0) message.textContent = "No results";
   }
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const query = input.value.trim();
     if (!query) {
-      message.textContent = "Por favor, ingrese un texto de búsqueda.";
+      message.textContent = "Please enter a search text.";
       return;
     }
-    message.textContent = "Buscando...";
+    message.textContent = "Searching...";
     results.replaceChildren();
     button.disabled = true;
     try {
@@ -74,14 +69,14 @@ export function renderSearch(container: HTMLElement): void {
         animes = await searchAnime(query);
       } else {
         if (query.length < 10 || query.length > 500) {
-          message.textContent = "La descripción debe tener entre 10 y 500 caracteres.";
+          message.textContent = "The description must be between 10 and 500 characters.";
           return;
         }
         animes = await nlSearch(query);
       }
       saveSearch({ query, mode: modeSelect.value, animes });
       if (animes.length === 0) {
-        message.textContent = "Sin resultados";
+        message.textContent = "No results";
       } else {
         message.textContent = "";
         results.replaceChildren(...animes.map((anime) => animeCard(anime, detail)));
@@ -90,75 +85,57 @@ export function renderSearch(container: HTMLElement): void {
       if (error instanceof Error) {
         message.textContent = `Error: ${error.message}`;
       } else {
-        message.textContent = "Error desconocido";
+        message.textContent = "Unknown error";
       }
     } finally {
       button.disabled = false;
     }
   });
 
-  container.append(copia);
+  container.append(fragment);
 }
 
-// Una tarjeta por anime. La usan también las listas.
+// One card per anime. Also used by the lists view.
 export function animeCard(anime: Anime, detail: HTMLElement): HTMLElement {
-  // Fila como en el prototipo (imagen a la izquierda, nombre al lado):
-  //   card:  "flex items-center gap-4 rounded-lg border p-2 hover:bg-slate-100"
-  //   img:   "w-16 h-24 rounded object-cover"
-  //   title: "font-bold"          info y score: "text-sm text-slate-500"
-  // Para poner título, info y score en columna, mételos en un <div>: con
-  // "flex" en la tarjeta, cada hijo directo ocupa una columna.
   const t = document.getElementById("card-template") as HTMLTemplateElement;
-  const copia = t.content.cloneNode(true) as DocumentFragment;
-  const button = copia.querySelector<HTMLButtonElement>('button')!;
-  const img = copia.querySelector<HTMLImageElement>("img")!;
-  const title = copia.querySelector<HTMLElement>(".js-title")!;
-  const info = copia.querySelector<HTMLElement>(".js-info")!;
-  const score = copia.querySelector<HTMLElement>(".js-score")!;
-  // "detail" es el panel que renderSearch pasó como parámetro. La función del
-  // clic lo recuerda, igual que recuerda "anime".
+  const fragment = t.content.cloneNode(true) as DocumentFragment;
+  const button = fragment.querySelector<HTMLButtonElement>('button')!;
+  const img = fragment.querySelector<HTMLImageElement>("img")!;
+  const title = fragment.querySelector<HTMLElement>(".js-title")!;
+  const info = fragment.querySelector<HTMLElement>(".js-info")!;
+  const score = fragment.querySelector<HTMLElement>(".js-score")!;
   button.addEventListener("click", () => showDetail(anime, detail));
-  img.src = anime.imagen;
-  img.alt = anime.titulo;
-  title.textContent = anime.titulo;
-  info.textContent = `${anime.temporada ?? ""} ${anime.estado ?? ""}`.trim();
-  score.textContent = anime.puntuacion !== null ? `Puntuación: ${anime.puntuacion}` : "";
+  img.src = anime.image;
+  img.alt = anime.title;
+  title.textContent = anime.title;
+  info.textContent = `${anime.season ?? ""} ${anime.status ?? ""}`.trim();
+  score.textContent = anime.score !== null ? `Score: ${anime.score}` : "";
   return button;
 }
 
-// Ficha en el panel derecho (prototipo): nombre, descripción, imagen grande y
-// debajo estado, episodios, nota y temporada.
-//
-// El panel es la variable "detail" de renderSearch.
-// No hace falta pedir nada al backend: "anime" ya trae todos esos campos.
-//   - panel.replaceChildren(...) con los elementos nuevos
-//   - descripción con textContent y la clase "whitespace-pre-line" (respeta
-//     los saltos de línea); puede ser null
-//   - los cuatro datos: un <div> con "grid grid-cols-2 gap-2"
-//   - panel: "rounded-xl bg-slate-200 p-4"
-// Para abrirla: en la tarjeta, cambia el <a> por un <button type="button">
-// (con "w-full text-left") y añade un "click" que llame a esta función.
+// Details panel on the right. No backend call is needed: "anime" already has
+// every field shown here.
 function showDetail(anime: Anime, panel: HTMLElement): void {
   const t = document.getElementById("detail-template") as HTMLTemplateElement;
-  const copia = t.content.cloneNode(true) as DocumentFragment;
-  const title = copia.querySelector<HTMLElement>(".js-title")!;
-  const description = copia.querySelector<HTMLElement>(".js-description")!;
-  const img = copia.querySelector<HTMLImageElement>("img")!;
-  const estado = copia.querySelector<HTMLElement>(".js-state")!;
-  const episodios = copia.querySelector<HTMLElement>(".js-episodes")!;
-  const puntuacion = copia.querySelector<HTMLElement>(".js-rating")!;
-  const temporada = copia.querySelector<HTMLElement>(".js-season")!;
-  title.textContent = anime.titulo;
-  description.textContent = anime.descripcion ?? "Sin descripción";
-  img.src = anime.imagen;
-  img.alt = anime.titulo;
-  estado.textContent = anime.estado ?? "Desconocido";
-  episodios.textContent = anime.episodios !== null ? `${anime.episodios}` : "Desconocidos";
-  puntuacion.textContent = anime.puntuacion !== null ? `${anime.puntuacion}` : "-";
-  temporada.textContent = anime.temporada ?? "Desconocida";
-  // Guardar en lista y progreso (views/tracking.ts). No se espera con await:
-  // la ficha se ve ya y los controles se completan al llegar los datos.
-  void renderTracking(anime, copia.querySelector<HTMLElement>(".js-tracking")!);
-  panel.replaceChildren(copia);
-  panel.scrollTop = 0; // al abrir, que se vea el principio
+  const fragment = t.content.cloneNode(true) as DocumentFragment;
+  const title = fragment.querySelector<HTMLElement>(".js-title")!;
+  const description = fragment.querySelector<HTMLElement>(".js-description")!;
+  const img = fragment.querySelector<HTMLImageElement>("img")!;
+  const state = fragment.querySelector<HTMLElement>(".js-state")!;
+  const episodes = fragment.querySelector<HTMLElement>(".js-episodes")!;
+  const rating = fragment.querySelector<HTMLElement>(".js-rating")!;
+  const season = fragment.querySelector<HTMLElement>(".js-season")!;
+  title.textContent = anime.title;
+  description.textContent = anime.description ?? "No description";
+  img.src = anime.image;
+  img.alt = anime.title;
+  state.textContent = anime.status ?? "Unknown";
+  episodes.textContent = anime.episodes !== null ? `${anime.episodes}` : "Unknown";
+  rating.textContent = anime.score !== null ? `${anime.score}` : "-";
+  season.textContent = anime.season ?? "Unknown";
+  // Save to list and progress (views/tracking.ts). Not awaited: the panel shows
+  // right away and the controls fill in when the data arrives.
+  void renderTracking(anime, fragment.querySelector<HTMLElement>(".js-tracking")!);
+  panel.replaceChildren(fragment);
+  panel.scrollTop = 0; // show the top when opening
 }

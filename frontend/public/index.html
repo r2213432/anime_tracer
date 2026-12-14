@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,48 +7,23 @@
     <link rel="stylesheet" href="/css/styles.css" />
   </head>
 
-  <!-- Esqueleto según el prototipo: barra lateral | lista | ficha.
-     body: "flex min-h-screen bg-slate-100 text-slate-900"  (fila: nav + main) -->
   <body class="flex min-h-screen bg-slate-100 text-slate-900">
-    <!-- PASO 1. Barra lateral. Fija: va FUERA de #app para que el router no la borre.
-       <nav class="flex w-16 flex-col items-center justify-between bg-slate-300 py-4">
-         - arriba, un <div> con los enlaces a "#/" (lupa) y, más adelante, listas
-         - abajo, el enlace a "#/login" (usuario); justify-between lo empuja
-         - como icono basta un emoji; ponle aria-label="Buscar", etc.
-  -->
+    <!-- The sidebar stays OUTSIDE #app so the router does not wipe it. -->
     <nav
       class="sticky top-0 flex h-screen w-16 flex-col items-center justify-between bg-slate-300 py-4"
     >
       <div class="flex flex-col gap-4">
-        <a href="#/" aria-label="Buscar">🔍</a>
-        <a href="#/lists" aria-label="Mis listas">📚</a>
+        <a href="#/" aria-label="Search">🔍</a>
+        <a href="#/lists" aria-label="My lists">📚</a>
       </div>
-      <a href="#/login" aria-label="Login">👤</a>
+      <a href="#/login" aria-label="Log in">👤</a>
     </nav>
 
-    <!-- Aquí pinta el router. Puedes cambiarlo a <main id="app" class="flex-1 p-6">,
-       conservando el id. -->
+    <!-- The router renders here. -->
     <main id="app" class="flex-1 p-6"></main>
 
-    <!-- MOLDES. Lo que hay dentro de <template> no se ve: TS lo copia.
-         const t = document.getElementById("search-template") as HTMLTemplateElement;
-         const copia = t.content.cloneNode(true) as DocumentFragment;
-         const form = copia.querySelector("form")!;   // conecta eventos aquí
-         container.append(copia);                     // y añádela al final
-       Busca los elementos ANTES del append: después "copia" queda vacía.
-       Dentro de un molde usa class para localizar cosas (class="js-message"),
-       y name en los campos (name="query").
-  -->
+    <!-- Views clone these templates and find elements inside by js-* class or name. -->
 
-    <!-- PASO 2. <template id="search-template">
-         <div class="grid gap-6 md:grid-cols-[1fr_20rem]">
-           <section>
-             <form>  input name="query" | select name="mode" | button type="submit"
-                     (los value del select: "title" y "description")
-             <p>     class="js-message"    (role="status")
-             <div>   class="js-results flex flex-col gap-3"
-           <aside>   class="js-detail rounded-xl bg-slate-200 p-4"
-  -->
     <template id="search-template">
       <div class="grid gap-6 md:grid-cols-[1fr_20rem]">
         <section>
@@ -60,14 +35,14 @@
               required
             />
             <select name="mode" class="rounded border px-2 py-1">
-              <option value="title">Título</option>
-              <option value="description">Descripción</option>
+              <option value="title">Title</option>
+              <option value="description">Description</option>
             </select>
             <button
               type="submit"
               class="rounded bg-blue-500 px-4 py-1 text-white"
             >
-              Buscar
+              Search
             </button>
           </form>
           <p class="js-message mt-2 text-sm text-slate-500" role="status"></p>
@@ -77,11 +52,6 @@
       </div>
     </template>
 
-    <!-- PASO 4a. <template id="card-template">
-         <button type="button" class="flex w-full items-center gap-4 text-left ...">
-           img (w-16 h-24 object-cover)
-           div:  h2 .js-title,  p .js-info,  p .js-score
-  -->
     <template id="card-template">
       <button
         type="button"
@@ -100,43 +70,30 @@
       </button>
     </template>
 
-    <!-- PASO 4b. <template id="detail-template">
-         h2 .js-title
-         p  .js-description   (whitespace-pre-line)
-         img
-         dl class="grid grid-cols-2 gap-2": Estado, Episodios, Nota, Temporada
-  -->
          <template id="detail-template">
            <h2 class="js-title font-bold"></h2>
            <img class="rounded object-cover" alt="" />
-           <!-- Hueco para los controles de guardar (tracking-template) -->
+           <!-- Slot for the save controls (tracking-template) -->
            <div class="js-tracking my-3"></div>
            <p class="js-description whitespace-pre-line"></p>
            <dl class="grid grid-cols-2 gap-2">
-             <dt>Estado:</dt>
+             <dt>Status:</dt>
              <dd class="js-state"></dd>
-             <dt>Episodios:</dt>
+             <dt>Episodes:</dt>
              <dd class="js-episodes"></dd>
-             <dt>Nota:</dt>
+             <dt>Score:</dt>
              <dd class="js-rating"></dd>
-             <dt>Temporada:</dt>
+             <dt>Season:</dt>
              <dd class="js-season"></dd>
            </dl>
          </template>
 
-    <!-- PASO 5. <template id="login-template">
-         Dos <form> (entrar y registrarse) en "grid md:grid-cols-2 gap-6", como
-         en el ejemplo del profesor. Cada input con <label>, required y
-         autocomplete ("username", "current-password" / "new-password").
-         Los minlength/maxlength, los mismos que valida users-api.
-         Un <p role="alert"> para los errores.
-  -->
     <template id="login-template">
       <div class="grid gap-6 md:grid-cols-2">
         <form class="js-login flex flex-col gap-2">
-          <h2 class="font-bold">Entrar</h2>
+          <h2 class="font-bold">Log in</h2>
           <label>
-            Nombre
+            Name
             <input
               name="name"
               type="text"
@@ -146,7 +103,7 @@
             />
           </label>
           <label>
-            Contraseña
+            Password
             <input
               name="password"
               type="password"
@@ -160,14 +117,14 @@
             type="submit"
             class="rounded bg-blue-500 px-4 py-1 text-white self-start"
           >
-            Entrar
+            Log in
           </button>
         </form>
 
         <form class="js-signup flex flex-col gap-2">
-          <h2 class="font-bold">Registrarse</h2>
+          <h2 class="font-bold">Sign up</h2>
           <label>
-            Nombre
+            Name
             <input
               name="name"
               type="text"
@@ -179,7 +136,7 @@
             />
           </label>
           <label>
-            Contraseña
+            Password
             <input
               name="password"
               type="password"
@@ -195,52 +152,52 @@
             type="submit"
             class="rounded bg-blue-500 px-4 py-1 text-white self-start"
           >
-            Registrarse
+            Sign up
           </button>
         </form>
       </div>
     </template>
 
-    <!-- Controles de la ficha cuando hay sesión (views/tracking.ts). -->
+    <!-- Details panel controls when logged in (views/tracking.ts). -->
     <template id="tracking-template">
       <div class="flex flex-col gap-2 rounded-lg bg-slate-100 p-3 text-sm">
         <form class="js-list-form flex gap-2">
-          <select name="list" aria-label="Lista" class="min-w-0 flex-1 rounded border px-2 py-1" required></select>
-          <button type="submit" class="rounded bg-blue-500 px-3 py-1 text-white disabled:opacity-50">Añadir</button>
+          <select name="list" aria-label="List" class="min-w-0 flex-1 rounded border px-2 py-1" required></select>
+          <button type="submit" class="rounded bg-blue-500 px-3 py-1 text-white disabled:opacity-50">Add</button>
         </form>
         <form class="js-progress-form flex flex-wrap items-end gap-2">
           <label>
-            Episodios vistos
+            Episodes watched
             <input name="episodes" type="number" min="0" step="1" value="0" required class="block w-24 rounded border px-2 py-1" />
           </label>
           <label>
-            Estado
+            Status
             <select name="status" class="block rounded border px-2 py-1">
-              <option value="watching">Viendo</option>
-              <option value="completed">Completado</option>
-              <option value="paused">En pausa</option>
-              <option value="dropped">Abandonado</option>
+              <option value="watching">Watching</option>
+              <option value="completed">Completed</option>
+              <option value="paused">Paused</option>
+              <option value="dropped">Dropped</option>
             </select>
           </label>
-          <button type="submit" class="rounded bg-blue-500 px-3 py-1 text-white disabled:opacity-50">Guardar</button>
-          <button type="button" class="js-remove-progress rounded border px-3 py-1 text-red-600" hidden>Quitar</button>
+          <button type="submit" class="rounded bg-blue-500 px-3 py-1 text-white disabled:opacity-50">Save</button>
+          <button type="button" class="js-remove-progress rounded border px-3 py-1 text-red-600" hidden>Remove</button>
         </form>
         <p class="js-tracking-message" role="status"></p>
       </div>
     </template>
 
-    <!-- Vista "Mis listas" (views/lists.ts): listas, sus animes y la ficha. -->
+    <!-- "My lists" view (views/lists.ts): lists, their anime and the details panel. -->
     <template id="lists-template">
       <div class="grid gap-6 md:grid-cols-[1fr_20rem]">
         <section>
           <div class="js-tabs flex flex-wrap gap-2"></div>
           <form class="js-new-list mt-3 flex gap-2">
-            <input name="name" type="text" maxlength="50" required placeholder="Nueva lista" aria-label="Nombre de la nueva lista" class="rounded border px-2 py-1" />
-            <button type="submit" class="rounded bg-blue-500 px-4 py-1 text-white">Crear</button>
+            <input name="name" type="text" maxlength="50" required placeholder="New list" aria-label="New list name" class="rounded border px-2 py-1" />
+            <button type="submit" class="rounded bg-blue-500 px-4 py-1 text-white">Create</button>
           </form>
           <div class="js-actions mt-3 flex gap-2 text-sm" hidden>
-            <button type="button" class="js-rename rounded border px-2 py-1">Renombrar lista</button>
-            <button type="button" class="js-delete rounded border px-2 py-1 text-red-600">Borrar lista</button>
+            <button type="button" class="js-rename rounded border px-2 py-1">Rename list</button>
+            <button type="button" class="js-delete rounded border px-2 py-1 text-red-600">Delete list</button>
           </div>
           <p class="js-message mt-3 text-sm text-slate-500" role="status"></p>
           <div class="js-items mt-3 flex flex-col gap-3"></div>
@@ -249,7 +206,7 @@
       </div>
     </template>
 
-    <!-- type="module" es lo que permite usar import/export en tu código -->
+    <!-- type="module" enables import/export in the compiled code -->
     <script type="module" src="/js/main.js"></script>
   </body>
 </html>

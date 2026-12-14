@@ -1,14 +1,6 @@
-# Cliente de Gemini: convierte una descripción en lenguaje natural en posibles
-# títulos de anime. NO devuelve los datos del anime: eso lo hace AniList, así
-# un título inventado por el modelo simplemente no encuentra resultados.
-#
-# API REST (con httpx, no hace falta ninguna librería nueva):
-#   POST https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent
-#   Cabecera: x-goog-api-key: <tu clave>   (no la pongas en la URL: sale en logs)
-#   Body: { "contents": [ { "parts": [ { "text": "<prompt>" } ] } ],
-#           "generationConfig": { "responseMimeType": "application/json" } }
-#   El texto de la respuesta está en
-#   ["candidates"][0]["content"]["parts"][0]["text"]
+# Gemini client: turns a natural-language description into possible anime
+# titles. It does NOT return anime data: AniList does that, so a title made up
+# by the model simply finds no results.
 import httpx
 from app.config import GEMINI_API_KEY, GEMINI_MODELS
 from fastapi import HTTPException
@@ -18,21 +10,21 @@ import logging
 logger = logging.getLogger(__name__)
 
 async def guess_titles(description: str, limit: int = 5) -> list[str]:
-   """Devuelve hasta `limit` títulos que encajan con la descripción."""
+   """Return up to `limit` titles that match the description."""
    if not GEMINI_API_KEY:
-      raise HTTPException(status_code=503, detail="Falta la clave GEMINI_API_KEY")
-   prompt = f"Eres un experto en anime. Dado un texto descriptivo, devuelve SOLO un array JSON de títulos de anime en romaji que encajen con la descripción, el más probable primero, hasta {limit} titulos. No añadas nada más, ni explicaciones, ni comillas, ni texto adicional. Solo el array JSON.Descripción: \n{description}"
+      raise HTTPException(status_code=503, detail="The GEMINI_API_KEY is missing")
+   prompt = f"You are an anime expert. Given a descriptive text, which may be written in any language, return ONLY a JSON array of anime titles in romaji that match the description, the most likely first, up to {limit} titles. Do not add anything else: no explanations, no quotes, no additional text. Only the JSON array. Description: \n{description}"
    headers = {"x-goog-api-key": GEMINI_API_KEY}
 
-   # Se prueban los modelos en orden. Se pasa al siguiente si el fallo es
-   # pasajero (sin cuota, saturado, caído o demasiado lento). Un error como una
-   # clave mala sale directamente. El timeout es corto porque se acumula.
+   # Models are tried in order, moving to the next one if the failure is
+   # temporary (out of quota, overloaded, down or too slow). An error such as a
+   # bad key is raised right away. The timeout is short because it adds up.
    async with httpx.AsyncClient(timeout=12) as client:
-      for model, esfuerzo in GEMINI_MODELS.items():
+      for model, effort in GEMINI_MODELS.items():
          url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
          generation_config = {"responseMimeType": "application/json"}
-         if esfuerzo:
-            generation_config["thinkingConfig"] = {"thinkingLevel": esfuerzo}
+         if effort:
+            generation_config["thinkingConfig"] = {"thinkingLevel": effort}
          body = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": generation_config,
@@ -43,22 +35,22 @@ async def guess_titles(description: str, limit: int = 5) -> list[str]:
             text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
             titles = json.loads(text)
             if not isinstance(titles, list) or not all(isinstance(t, str) for t in titles):
-               raise ValueError("La respuesta no es una lista de strings")
+               raise ValueError("The response is not a list of strings")
             return titles[:limit]
          except httpx.HTTPStatusError as e:
-            logger.warning("Gemini: %s respondió %s", model, e.response.status_code)
+            logger.warning("Gemini: %s responded %s", model, e.response.status_code)
             if e.response.status_code in (429, 500, 502, 503, 504):
                continue
-            raise HTTPException(status_code=502, detail="Error al comunicarse con Gemini")
+            raise HTTPException(status_code=502, detail="Error communicating with Gemini")
          except httpx.TimeoutException:
-            logger.warning("Gemini: %s tardó demasiado", model)
+            logger.warning("Gemini: %s took too long", model)
             continue
          except (KeyError, IndexError, ValueError) as e:
-            logger.warning("Gemini: respuesta inesperada de %s: %r", model, e)
-            raise HTTPException(status_code=502, detail="Respuesta inesperada de Gemini")
+            logger.warning("Gemini: unexpected response from %s: %r", model, e)
+            raise HTTPException(status_code=502, detail="Unexpected response from Gemini")
          except httpx.HTTPError as e:
-            logger.warning("Gemini: no se pudo conectar con %s: %r", model, e)
-            raise HTTPException(status_code=502, detail="Error al comunicarse con Gemini")
+            logger.warning("Gemini: could not connect to %s: %r", model, e)
+            raise HTTPException(status_code=502, detail="Error communicating with Gemini")
 
-   # Aquí solo se llega si ningún modelo estaba disponible.
-   raise HTTPException(status_code=503, detail="Gemini no está disponible ahora, prueba en un rato")
+   # Only reached if no model was available.
+   raise HTTPException(status_code=503, detail="Gemini is not available right now, try again later")

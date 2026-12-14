@@ -10,23 +10,21 @@ import progressRoutes from './routes/progress.routes.js';
 import { requireAuth } from './middleware/auth.middleware.js';
 import { config } from './config.js';
 
-// El puerto (con 3000 por defecto) lo resuelve config.js.
 const port = config.port;
 const app = express();
 
 app.use(express.json())
 app.use(express.urlencoded({extended: true}))
 
-// Rutas de autenticación.
-// El gateway ya quitó el prefijo /api/users/, así que aquí se montan en "/".
+// Authentication routes.
+// The gateway already stripped the /api/users/ prefix, so they are mounted on "/".
 app.use('/', authRoutes);
 
-// Rutas privadas: cada router aplica requireAuth a todas sus rutas.
+// Private routes: each router applies requireAuth to all its routes.
 app.use('/lists', listsRoutes);
 app.use('/progress', progressRoutes);
 
-// Las rutas públicas y de salud van sin protección. /health debe seguir
-// siendo pública: la usan Docker y el gateway para saber si el servicio vive.
+// /health must stay public: Docker and the gateway use it to know the service is alive.
 app.get("/health", async (req, res) => {
   try {
     await checkConnection();
@@ -36,48 +34,45 @@ app.get("/health", async (req, res) => {
   }
 });
 
-// Documentación interactiva (Swagger UI) generada desde openapi.yaml.
-//   En local:          http://localhost:3000/docs
-//   Por el gateway:    http://localhost:8080/api/users/docs
-// Se lee al arrancar: si cambias openapi.yaml, "pnpm dev" no lo detecta
-// (solo vigila .js); reinicia el servicio o guarda cualquier .js.
+// Interactive documentation (Swagger UI) generated from openapi.yaml, at /docs
+// (through the gateway: /api/users/docs). The file is read at startup and
+// "pnpm dev" only watches .js files, so restart after editing it.
 const openapiDoc = parseYaml(readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8'));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDoc, {
-  swaggerOptions: { persistAuthorization: true }, // recuerda el token al recargar
+  swaggerOptions: { persistAuthorization: true }, // keeps the token across reloads
 }));
 
-// Ruta de prueba protegida: devuelve el payload del token ({ sub, name, iat, exp }).
-// Se puede borrar cuando exista GET /me (ver auth.routes.js).
+// Protected test route: returns the token payload ({ sub, name, iat, exp }).
 app.get('/', requireAuth,(request, response) => {
-  response.send({msg: "Hola mundo", payload: request.user});
+  response.send({msg: "Hello world", payload: request.user});
 });
 
-// 404: se registra después de TODAS las rutas, con el formato de la API.
+// 404: registered after all routes, using the API error format.
 app.use((req,res)=>{
-  return res.status(404).json({code: 404, error: "endpoint no encontrado"})
+  return res.status(404).json({code: 404, error: "endpoint not found"})
 })
 
-// Middleware de errores (4 parámetros: así lo reconoce Express). Recibe los
-// errores que lanzan los controladores async, así que no necesitan try/catch.
-//   - Errores con status 4xx (p. ej. JSON mal formado de express.json) -> ese código.
-//   - Cualquier otro (Postgres, bugs...) -> 500 con mensaje fijo, sin texto interno.
+// Error middleware (Express recognises it by its 4 parameters). It receives the
+// errors thrown by async controllers, so they do not need try/catch.
+//   - 4xx errors (e.g. malformed JSON from express.json) keep their code.
+//   - Anything else returns 500 with a fixed message, without internal details.
 app.use((err, req, res, next) => {
   console.error(err);
-  const cod_error = err.status;
-  if (cod_error >= 400 && cod_error < 500) {
-    return res.status(cod_error).json({ code: cod_error, error: "petición inválida" });
+  const errorStatus = err.status;
+  if (errorStatus >= 400 && errorStatus < 500) {
+    return res.status(errorStatus).json({ code: errorStatus, error: "invalid request" });
   }
-  return res.status(500).json({ code: 500, error: "error interno del servidor" });
+  return res.status(500).json({ code: 500, error: "internal server error" });
 });
-const server = app.listen(port, () => console.log(`Escuchando en ${port}`));
+const server = app.listen(port, () => console.log(`Listening on ${port}`));
 
 function shutdown() {
-  console.log("Cerrando...");
+  console.log("Shutting down...");
   server.close(async () => {
-    await pool.end();   // cierra las conexiones a Postgres
+    await pool.end();   // closes the Postgres connections
     process.exit(0);
   });
-  // Por si algo se queda colgado
+  // Force exit if something hangs
   setTimeout(() => process.exit(1), 8000).unref();
 }
 

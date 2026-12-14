@@ -1,8 +1,8 @@
-# Solo para desarrollar el frontend (NO se carga solo):
+# Frontend development only (not loaded automatically):
 #   docker compose -f compose.yaml -f compose.override.yaml -f compose.dev.yaml up
-# Sirve tu carpeta frontend/public, así los cambios de "pnpm watch" y
-# "pnpm watch:css" se ven sin reconstruir la imagen. Necesita haber compilado
-# antes en frontend/ (pnpm install && pnpm build).
+# Serves the local frontend/public folder, so "pnpm watch" and "pnpm watch:css"
+# changes show up without rebuilding the image. Requires a prior build in
+# frontend/ (pnpm install && pnpm build).
 services:
   frontend:
     volumes:

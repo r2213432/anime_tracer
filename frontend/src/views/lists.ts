@@ -1,8 +1,8 @@
-// Vista "Mis listas" (#/lists). Usa la plantilla "lists-template".
+// "My lists" view (#/lists). Uses the "lists-template" template.
 //
-// Aquí se combinan los dos servicios: users-api sabe QUÉ ids hay en cada lista
-// (está en la base de datos) y anime-api convierte esos ids en títulos e
-// imágenes (están en AniList).
+// It combines both services: users-api knows WHICH ids are in each list (stored
+// in its database) and anime-api turns those ids into titles and images (which
+// live in AniList).
 import {
   createList,
   deleteList,
@@ -17,7 +17,7 @@ import { getToken } from "../auth.js";
 import { animeCard } from "./search.js";
 import { errorText } from "./tracking.js";
 
-// Lista elegida. Fuera de la función para recordarla al volver a la vista.
+// Selected list. Kept outside the function to remember it when coming back.
 let selectedId: number | null = null;
 
 export function renderLists(container: HTMLElement): void {
@@ -27,25 +27,25 @@ export function renderLists(container: HTMLElement): void {
   }
 
   const template = document.getElementById("lists-template") as HTMLTemplateElement;
-  const copia = template.content.cloneNode(true) as DocumentFragment;
-  const tabs = copia.querySelector<HTMLElement>(".js-tabs")!;
-  const newForm = copia.querySelector<HTMLFormElement>(".js-new-list")!;
+  const fragment = template.content.cloneNode(true) as DocumentFragment;
+  const tabs = fragment.querySelector<HTMLElement>(".js-tabs")!;
+  const newForm = fragment.querySelector<HTMLFormElement>(".js-new-list")!;
   const nameInput = newForm.querySelector<HTMLInputElement>('[name="name"]')!;
-  const actions = copia.querySelector<HTMLElement>(".js-actions")!;
-  const renameButton = copia.querySelector<HTMLButtonElement>(".js-rename")!;
-  const deleteButton = copia.querySelector<HTMLButtonElement>(".js-delete")!;
-  const message = copia.querySelector<HTMLElement>(".js-message")!;
-  const items = copia.querySelector<HTMLElement>(".js-items")!;
-  const detail = copia.querySelector<HTMLElement>(".js-detail")!;
+  const actions = fragment.querySelector<HTMLElement>(".js-actions")!;
+  const renameButton = fragment.querySelector<HTMLButtonElement>(".js-rename")!;
+  const deleteButton = fragment.querySelector<HTMLButtonElement>(".js-delete")!;
+  const message = fragment.querySelector<HTMLElement>(".js-message")!;
+  const items = fragment.querySelector<HTMLElement>(".js-items")!;
+  const detail = fragment.querySelector<HTMLElement>(".js-detail")!;
 
   let current: AnimeList | undefined;
-  // Si se pulsa otra lista antes de que llegue la anterior, la respuesta vieja
-  // se descarta comparando este número.
+  // If another list is clicked before the previous one arrives, the stale
+  // response is discarded by comparing this counter.
   let loads = 0;
 
   async function refresh(): Promise<void> {
     const load = ++loads;
-    message.textContent = "Cargando...";
+    message.textContent = "Loading...";
     items.replaceChildren();
     try {
       const lists = await getLists();
@@ -53,10 +53,10 @@ export function renderLists(container: HTMLElement): void {
       current = lists.find((list) => list.id === selectedId) ?? lists[0];
       selectedId = current?.id ?? null;
       tabs.replaceChildren(...lists.map(tab));
-      // Las listas del sistema no se renombran ni se borran.
+      // System lists cannot be renamed or deleted.
       actions.hidden = current?.type !== "custom";
       if (!current) {
-        message.textContent = "No tienes listas";
+        message.textContent = "You have no lists";
         return;
       }
 
@@ -64,7 +64,7 @@ export function renderLists(container: HTMLElement): void {
       const ids = (await getListItems(list.id)).map((item) => item.anilist_id);
       const animes = await getAnimes(ids);
       if (load !== loads) return;
-      message.textContent = animes.length === 0 ? "Esta lista está vacía" : "";
+      message.textContent = animes.length === 0 ? "This list is empty" : "";
       items.replaceChildren(
         ...animes.map((anime) => {
           const row = document.createElement("div");
@@ -72,7 +72,7 @@ export function renderLists(container: HTMLElement): void {
           const remove = document.createElement("button");
           remove.type = "button";
           remove.className = "rounded border px-2 py-1 text-sm text-red-600";
-          remove.textContent = "Quitar";
+          remove.textContent = "Remove";
           remove.addEventListener("click", () => {
             void change(() => removeFromList(list.id, anime.id));
           });
@@ -85,7 +85,7 @@ export function renderLists(container: HTMLElement): void {
     }
   }
 
-  // Cualquier cambio: se hace en el servidor y se vuelve a pintar desde él.
+  // Any change is made on the server and the view is repainted from it.
   async function change(action: () => Promise<unknown>): Promise<void> {
     try {
       await action();
@@ -122,17 +122,17 @@ export function renderLists(container: HTMLElement): void {
   renameButton.addEventListener("click", () => {
     const list = current;
     if (!list) return;
-    const name = prompt("Nuevo nombre", list.name)?.trim();
+    const name = prompt("New name", list.name)?.trim();
     if (name) void change(() => renameList(list.id, name));
   });
 
   deleteButton.addEventListener("click", () => {
     const list = current;
-    if (list && confirm(`¿Borrar la lista "${list.name}"?`)) {
+    if (list && confirm(`Delete the list "${list.name}"?`)) {
       void change(() => deleteList(list.id));
     }
   });
 
-  container.append(copia);
+  container.append(fragment);
   void refresh();
 }

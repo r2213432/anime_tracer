@@ -1,30 +1,24 @@
-// Repositorio de usuarios.
-// Aquí vive TODO el SQL relacionado con la tabla "users".
-// La idea es que los controladores no escriban SQL directamente:
-// controlador = lógica / validación / respuestas HTTP
-// repositorio  = consultas a PostgreSQL
+// Users repository: all the SQL related to the "users" table. Controllers handle
+// logic, validation and HTTP responses; repositories handle PostgreSQL queries.
 
 import { pool, query } from "../db/pool.js";
 
-// Busca un usuario por nombre sin distinguir mayúsculas.
-// Devuelve la fila completa (incluido password_hash) o undefined.
-// Consejo: esta fila trae el hash; si algún día añades logs aquí, no
-// registres nunca la fila entera.
 /**
- * Busca un usuario por nombre 
+ * Finds a user by name, case-insensitively.
+ * The row includes password_hash: never log it or return it as is.
  * @param {string} name
  * @returns {Promise<object|undefined>}
 */
 export async function findByName(name) {
-  const resultado_query = await query(`SELECT id, name, password_hash, avatar_url, created_at FROM users WHERE lower(name) = lower($1) `, [name]);
-  return resultado_query.rows[0];
+  const queryResult = await query(`SELECT id, name, password_hash, avatar_url, created_at FROM users WHERE lower(name) = lower($1) `, [name]);
+  return queryResult.rows[0];
 }
 
-// Crea el usuario y sus dos listas del sistema en una transacción: o se guarda
-// todo o nada. Los errores (p. ej. 23505) llegan al controlador.
+// Creates the user and its two system lists in one transaction: all or nothing.
+// Errors (e.g. 23505) reach the controller.
 export async function createUserWithDefaultLists(name, passwordHash) {
-  // Una transacción vive en UNA conexión. pool.query puede usar una distinta en
-  // cada llamada, así que aquí se reserva un cliente y se usa hasta el final.
+  // A transaction lives on one connection and pool.query may use a different one
+  // on each call, so a client is reserved until the end.
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -43,12 +37,12 @@ export async function createUserWithDefaultLists(name, passwordHash) {
     await client.query("ROLLBACK");
     throw error;
   } finally {
-    client.release(); // siempre: si no, el pool se queda sin conexiones
+    client.release(); // always, or the pool runs out of connections
   }
 }
 
-// Sin password_hash: no hace falta para GET /me y así no puede filtrarse.
+// No password_hash: GET /me does not need it, so it cannot leak.
 export async function findById(id) {
-  const resultado_query = await query(`SELECT id, name, avatar_url, created_at FROM users WHERE id = $1`, [id]);
-  return resultado_query.rows[0];
+  const queryResult = await query(`SELECT id, name, avatar_url, created_at FROM users WHERE id = $1`, [id]);
+  return queryResult.rows[0];
 }

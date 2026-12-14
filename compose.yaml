@@ -1,10 +1,9 @@
-# compose.yaml - raíz del repositorio (anime-tracer/)
-# Arranque: docker compose up --build
-# Los valores sensibles vienen del archivo .env (copia .env.example a .env).
+# Start with: docker compose up --build
+# Secrets come from .env (copy .env.example to .env).
 
 services:
 
-  # ---------- Base de datos ----------
+  # ---------- Database ----------
   db:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -13,33 +12,32 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
-      # Los datos persisten aunque borres el contenedor
+      # Named volume: data survives container removal
       - db_data:/var/lib/postgresql/data
-      # Se ejecuta solo la PRIMERA vez, cuando el volumen está vacío
+      # Runs only on first start, while the volume is empty
       - ./backend/users-api/src/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      # $$ para que Compose no lo interprete y lo evalúe el contenedor
+      # $$ stops Compose from interpolating, so the container shell expands it
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  # ---------- Servicio Node.js (usuarios, listas, progreso) ----------
+  # ---------- Node.js service (users, lists, progress) ----------
   users-api:
     build: ./backend/users-api
     restart: unless-stopped
     environment:
       PORT: 3000
-      # El host es el NOMBRE DEL SERVICIO ("db"), no localhost
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
     depends_on:
       db:
-        condition: service_healthy   # espera a que Postgres esté listo
+        condition: service_healthy   # wait until Postgres accepts connections
     expose:
-      - "3000"                       # visible para otros contenedores, no para tu máquina
+      - "3000"                       # reachable by other containers, not published to the host
 
-  # ---------- Servicio Python/FastAPI (AniList y Gemini) ----------
+  # ---------- Python/FastAPI service (AniList and Gemini) ----------
   anime-api:
     build: ./backend/anime-api
     restart: unless-stopped
@@ -58,7 +56,7 @@ services:
     expose:
       - "80"
 
-  # ---------- Gateway: único punto de entrada ----------
+  # ---------- Gateway: single entry point ----------
   gateway:
     build: ./gateway
     restart: unless-stopped

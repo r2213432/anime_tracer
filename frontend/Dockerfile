@@ -1,6 +1,6 @@
-# frontend/Dockerfile  (TypeScript compilado con tsc, sin bundler)
+# frontend/Dockerfile  (TypeScript compiled with tsc, no bundler)
 
-# ---- Etapa 1: compilar TypeScript -> JavaScript ----
+# ---- Stage 1: compile TypeScript -> JavaScript ----
 FROM node:24-alpine AS build
 WORKDIR /app
 RUN npm install -g pnpm
@@ -11,7 +11,7 @@ COPY src ./src
 COPY public ./public
 RUN pnpm build
 
-# ---- Etapa 2: servir con nginx ----
+# ---- Stage 2: serve with nginx ----
 FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/public /usr/share/nginx/html

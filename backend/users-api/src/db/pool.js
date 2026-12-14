@@ -1,29 +1,27 @@
-// services/users-api/src/db/pool.js
-// Un único Pool para todo el servicio: se crea una vez al arrancar y se reutiliza.
+// A single Pool for the whole service, created once and reused.
 import pg from "pg";
 import { config } from "../config.js";
 
-// "pg" es un paquete CommonJS, por eso se importa por defecto y se extrae Pool
+// "pg" is a CommonJS package, hence the default import
 const { Pool } = pg;
 
-// La URL viene de config.js, que ya garantiza que existe.
 export const pool = new Pool({
   connectionString: config.databaseUrl,
-  max: 10,                        // conexiones simultáneas como máximo
-  idleTimeoutMillis: 30_000,      // cierra conexiones inactivas tras 30 s
-  connectionTimeoutMillis: 5_000, // falla si no consigue conexión en 5 s
+  max: 10,                        // maximum simultaneous connections
+  idleTimeoutMillis: 30_000,      // close idle connections after 30 s
+  connectionTimeoutMillis: 5_000, // fail if no connection within 5 s
 });
 
-// Sin este listener, un error en una conexión inactiva (por ejemplo, si
-// Postgres se reinicia) tumbaría todo el proceso de Node
+// Without this listener, an error on an idle connection (e.g. Postgres restarting)
+// would crash the whole Node process
 pool.on("error", (err) => {
-  console.error("Error inesperado en una conexión inactiva de Postgres:", err);
+  console.error("Unexpected error on an idle Postgres connection:", err);
 });
 
-// Atajo para consultas: query("SELECT * FROM users WHERE id = $1", [id])
+// Query shortcut: query("SELECT * FROM users WHERE id = $1", [id])
 export const query = (text, params) => pool.query(text, params);
 
-// Para comprobar al arrancar (o en /health) que la base de datos responde
+// Checks that the database responds (used by /health)
 export async function checkConnection() {
   await pool.query("SELECT 1");
 }

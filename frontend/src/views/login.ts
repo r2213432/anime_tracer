@@ -1,6 +1,6 @@
-// Vista de login y registro (#/login). Usa la plantilla "login-template".
-// La lógica de red está en auth.ts: aquí solo se leen los formularios, se
-// muestran errores y se cambia de pantalla.
+// Log in and sign up view (#/login). Uses the "login-template" template.
+// Network logic lives in auth.ts: this file only reads the forms, shows errors
+// and switches screens.
 import { login, signup, logout, getToken } from "../auth.js";
 
 async function handleSubmit(
@@ -28,55 +28,38 @@ async function handleSubmit(
     location.hash = "#/";
   } catch (error) {
     errorP.textContent =
-      error instanceof Error ? error.message : "Error desconocido";
-    console.error("Error desconocido:", error);
+      error instanceof Error ? error.message : "Unknown error";
+    console.error("Unknown error:", error);
   } finally {
     submitBtn.disabled = false;
   }
 }
-// Pinta la vista dentro de "container". La llama el router.
 
+// Renders the view inside "container". Called by the router.
 export function renderLogin(container: HTMLElement): void {
-  // Pasos:
-  //   1. Clonar "login-template", igual que en renderSearch.
-  //   2. Localizar los DOS formularios y el <p> de errores. Dales algo que los
-  //      distinga (class="js-login" y class="js-signup"): querySelector("form")
-  //      devolvería siempre el primero.
-  //   3. Si ya hay sesión (getToken() no es null), en vez de los formularios
-  //      basta un botón "Cerrar sesión" que llame a logout().
-  //   4. submit de cada formulario:
-  //        - event.preventDefault()
-  //        - leer name y password (.value; a la contraseña NO le hagas trim)
-  //        - desactivar el botón
-  //        - try: await login(...) o signup(...), y luego location.hash = "#/"
-  //        - catch: mostrar error.message
-  //        - finally: reactivar el botón
-  //      Los dos hacen lo mismo salvo la función: una sola función auxiliar que
-  //      reciba el formulario y la acción te evita copiarlo.
-  //   5. container.append(copia)
   const t = document.getElementById("login-template") as HTMLTemplateElement;
-  const copia = t.content.cloneNode(true) as DocumentFragment;
-  const loginForm = copia.querySelector(".js-login") as HTMLFormElement;
-  const signupForm = copia.querySelector(".js-signup") as HTMLFormElement;
+  const fragment = t.content.cloneNode(true) as DocumentFragment;
+  const loginForm = fragment.querySelector(".js-login") as HTMLFormElement;
+  const signupForm = fragment.querySelector(".js-signup") as HTMLFormElement;
   if (getToken()) {
-    // Ya hay sesión: solo mostrar botón de logout.
+    // Already logged in: only show the log out button.
     const logoutBtn = document.createElement("button");
-    logoutBtn.textContent = "Cerrar sesión";
+    logoutBtn.textContent = "Log out";
     logoutBtn.className = "rounded bg-blue-500 px-4 py-1 text-white";
     logoutBtn.addEventListener("click", async () => {
       await logout();
-      // Ya estamos en #/login: asignar el mismo hash no dispara "hashchange",
-      // así que se repinta la vista a mano y aparecen los formularios.
+      // We are already on #/login: assigning the same hash does not fire
+      // "hashchange", so the view is repainted by hand to show the forms.
       container.replaceChildren();
       renderLogin(container);
     });
     container.append(logoutBtn);
   } else {
-    // No hay sesión: mostrar formularios.
+    // No session: show the forms.
     loginForm.addEventListener("submit", (event) => handleSubmit(event, login));
     signupForm.addEventListener("submit", (event) =>
       handleSubmit(event, signup),
     );
-    container.append(copia);
+    container.append(fragment);
   }
 }

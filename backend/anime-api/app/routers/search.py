@@ -1,50 +1,50 @@
-# Búsqueda normal y ficha. Cada función valida la entrada, llama al cliente de
-# AniList y devuelve modelos Anime. Ahora responden 501: sustituye el raise.
+# Normal search and details panel. Each function validates the input, calls the
+# AniList client and returns Anime models.
 from fastapi import APIRouter, HTTPException, Query, Path
 
 from app.schemas import Anime
 from app.clients.anilist import get_many, search_anime
 
 router = APIRouter(tags=["anime"])
-MAX_ID=2_147_483_647  # Limite GraphQL de Anilist
+MAX_ID=2_147_483_647  # AniList GraphQL limit
 
 @router.get("/search", response_model=list[Anime])
 async def search(q: str = Query(..., min_length=1, max_length=50)):
-    """Busca anime por título. El frontend ya la llama en api.ts."""
+    """Search anime by title."""
     query = q.strip()
     if not query:
-        raise HTTPException(status_code=400, detail="El parámetro q no puede estar vacío")
-    resultados = await search_anime(query)
-    return resultados
+        raise HTTPException(status_code=400, detail="The q parameter cannot be empty")
+    results = await search_anime(query)
+    return results
 
 
 @router.get("/media", response_model=list[Anime])
 async def media_by_ids(ids: str):
-    """Varios animes por id: /media?ids=1,5,21"""
-    lista_ids_str = ids.split(",")
+    """Several anime by id: /media?ids=1,5,21"""
+    id_strings = ids.split(",")
     try:
-        lista_ids = []
-        for id_str in lista_ids_str:
+        id_list = []
+        for id_str in id_strings:
             id_int = int(id_str)
             if id_int < 1:
                 raise ValueError
             if id_int > MAX_ID:
-                raise HTTPException(status_code=400, detail=f"El id {id_int} es demasiado grande (máx {MAX_ID})")
-            lista_ids.append(id_int)
+                raise HTTPException(status_code=400, detail=f"Id {id_int} is too large (max {MAX_ID})")
+            id_list.append(id_int)
     except ValueError:
-        raise HTTPException(status_code=400, detail="Todos los ids deben ser enteros")
-    maximo = 50
-    if len(lista_ids) > maximo:
-        raise HTTPException(status_code=400, detail=f"No se pueden solicitar más de {maximo} ids a la vez")
-    resultados = await get_many(lista_ids)
-    # Si no hay resultados, devuelve [] con 200, en frontend se mostrará "No se encontraron resultados". No es un 404.
-    return resultados
+        raise HTTPException(status_code=400, detail="All ids must be integers")
+    max_ids = 50
+    if len(id_list) > max_ids:
+        raise HTTPException(status_code=400, detail=f"Cannot request more than {max_ids} ids at once")
+    results = await get_many(id_list)
+    # No matches returns [] with 200, not a 404: the frontend shows its own "no results" message.
+    return results
 
 
 @router.get("/media/{anime_id}", response_model=Anime)
 async def media_detail(anime_id: int = Path(..., ge=1, le=MAX_ID)):
-    """Ficha de un anime."""
-    resultados = await get_many([anime_id])
-    if not resultados:
-        raise HTTPException(status_code=404, detail=f"No se encontró un anime con id {anime_id}")
-    return resultados[0]
+    """Details panel of an anime."""
+    results = await get_many([anime_id])
+    if not results:
+        raise HTTPException(status_code=404, detail=f"No anime found with id {anime_id}")
+    return results[0]

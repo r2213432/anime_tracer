@@ -1,16 +1,16 @@
-// Repositorio de listas: todo el SQL de user_list y list_item vive aquí.
-// Los valores van siempre como parámetros ($1, $2...), nunca concatenados.
+// Lists repository: all the SQL for user_list and list_item.
+// Values are always passed as parameters ($1, $2...), never concatenated.
 //
-// Todo lo que toca user_list filtra por user_id. Las funciones de list_item no
-// pueden hacerlo (la tabla no tiene esa columna), así que el controlador
-// comprueba antes con findListById que la lista es del usuario.
+// Everything touching user_list filters by user_id. The list_item functions
+// cannot (the table has no such column), so the controller first checks with
+// findListById that the list belongs to the user.
 
 import { query } from "../db/pool.js";
 
 export async function findListsByUser(userId) {
-  // LEFT JOIN para que las listas vacías también salgan. COUNT devuelve bigint,
-  // que pg entrega como texto: ::int lo convierte en número.
-  // ORDER BY type sigue el orden del ENUM: pending, favourite, custom.
+  // LEFT JOIN so empty lists are included. COUNT returns bigint, which pg
+  // delivers as text: ::int turns it into a number.
+  // ORDER BY type follows the ENUM order: pending, favourite, custom.
   const result = await query(
     `SELECT l.id, l.type, l.name, COUNT(li.id)::int AS item_count
        FROM user_list l
@@ -39,8 +39,8 @@ export async function createList(userId, name) {
   return result.rows[0];
 }
 
-// El "type = 'custom'" repite la regla del controlador: aunque alguien llame a
-// esta función sin comprobar nada, las listas del sistema no se tocan.
+// "type = 'custom'" repeats the controller's rule, so system lists stay
+// untouched even if a caller skips the check.
 export async function renameList(listId, userId, name) {
   const result = await query(
     "UPDATE user_list SET name = $1 WHERE id = $2 AND user_id = $3 AND type = 'custom' RETURNING id, type, name",

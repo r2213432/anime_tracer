@@ -1,5 +1,5 @@
-// Controles de la ficha: guardar el anime en una lista y apuntar el progreso.
-// Usa la plantilla "tracking-template". showDetail lo pinta dentro de la ficha.
+// Details panel controls: save the anime to a list and record the progress.
+// Uses the "tracking-template" template. showDetail renders it inside the panel.
 import {
   ApiError,
   addToList,
@@ -12,45 +12,45 @@ import {
 } from "../api.js";
 import { clearToken, getToken } from "../auth.js";
 
-// Texto para el usuario. Un 401 significa que el token ya no vale (caduca en un
-// día): se borra, para que la vista de login vuelva a mostrar los formularios.
+// Text shown to the user. A 401 means the token is no longer valid (it expires
+// after a day): it is deleted so the login view shows the forms again.
 export function errorText(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) {
     clearToken();
-    return "Tu sesión ha caducado. Vuelve a entrar.";
+    return "Your session has expired. Please log in again.";
   }
-  return error instanceof Error ? error.message : "Error desconocido";
+  return error instanceof Error ? error.message : "Unknown error";
 }
 
 export async function renderTracking(anime: Anime, container: HTMLElement): Promise<void> {
-  // Sin sesión no hay nada que guardar: solo un enlace al login.
+  // Without a session there is nothing to save: just a link to the login view.
   if (!getToken()) {
     const link = document.createElement("a");
     link.href = "#/login";
     link.className = "text-blue-600 underline";
-    link.textContent = "Inicia sesión para guardarlo";
+    link.textContent = "Log in to save it";
     container.replaceChildren(link);
     return;
   }
 
   const template = document.getElementById("tracking-template") as HTMLTemplateElement;
-  const copia = template.content.cloneNode(true) as DocumentFragment;
-  const listForm = copia.querySelector<HTMLFormElement>(".js-list-form")!;
+  const fragment = template.content.cloneNode(true) as DocumentFragment;
+  const listForm = fragment.querySelector<HTMLFormElement>(".js-list-form")!;
   const listSelect = listForm.querySelector<HTMLSelectElement>('[name="list"]')!;
-  const progressForm = copia.querySelector<HTMLFormElement>(".js-progress-form")!;
+  const progressForm = fragment.querySelector<HTMLFormElement>(".js-progress-form")!;
   const episodes = progressForm.querySelector<HTMLInputElement>('[name="episodes"]')!;
   const status = progressForm.querySelector<HTMLSelectElement>('[name="status"]')!;
   const removeButton = progressForm.querySelector<HTMLButtonElement>(".js-remove-progress")!;
-  const message = copia.querySelector<HTMLElement>(".js-tracking-message")!;
+  const message = fragment.querySelector<HTMLElement>(".js-tracking-message")!;
 
-  // El total limita el campo. En emisión o sin estrenar puede no conocerse.
-  if (anime.episodios !== null) episodes.max = String(anime.episodios);
+  // The total caps the field. It may be unknown for airing or unreleased anime.
+  if (anime.episodes !== null) episodes.max = String(anime.episodes);
 
-  // Las tres acciones hacen lo mismo alrededor: avisar, desactivar el botón y
-  // mostrar el resultado o el error.
+  // All three actions share the same wrapper: notify, disable the button and
+  // show the result or the error.
   async function run(button: HTMLButtonElement, done: string, action: () => Promise<unknown>) {
     button.disabled = true;
-    message.textContent = "Guardando...";
+    message.textContent = "Saving...";
     try {
       await action();
       message.textContent = done;
@@ -64,20 +64,20 @@ export async function renderTracking(anime: Anime, container: HTMLElement): Prom
   listForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const button = listForm.querySelector<HTMLButtonElement>("button")!;
-    void run(button, "Añadido a la lista", () => addToList(Number(listSelect.value), anime.id));
+    void run(button, "Added to the list", () => addToList(Number(listSelect.value), anime.id));
   });
 
   progressForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const button = progressForm.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    void run(button, "Progreso guardado", async () => {
+    void run(button, "Progress saved", async () => {
       await saveProgress(anime.id, Number(episodes.value), status.value as WatchStatus);
       removeButton.hidden = false;
     });
   });
 
   removeButton.addEventListener("click", () => {
-    void run(removeButton, "Seguimiento quitado", async () => {
+    void run(removeButton, "Tracking removed", async () => {
       await deleteProgress(anime.id);
       episodes.value = "0";
       status.value = "watching";
@@ -85,9 +85,9 @@ export async function renderTracking(anime: Anime, container: HTMLElement): Prom
     });
   });
 
-  container.replaceChildren(copia);
+  container.replaceChildren(fragment);
 
-  // Se pide después de pintar, para no dejar el hueco vacío mientras tanto.
+  // Requested after rendering, so the slot is not left empty meanwhile.
   try {
     const [lists, progress] = await Promise.all([getLists(), getProgress(anime.id)]);
     listSelect.replaceChildren(...lists.map((list) => new Option(list.name, String(list.id))));
