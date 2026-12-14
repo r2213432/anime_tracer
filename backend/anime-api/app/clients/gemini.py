@@ -9,11 +9,15 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-async def guess_titles(description: str, limit: int = 5) -> list[str]:
-   """Return up to `limit` titles that match the description."""
+async def guess_titles(description: str, limit: int = 5) -> list[dict[str, str]]:
+   """Return up to `limit` guesses, each one {"romaji": ..., "english": ...}.
+
+   Models often get one of the two names slightly wrong, so the caller has a
+   second one to search with.
+   """
    if not GEMINI_API_KEY:
       raise HTTPException(status_code=503, detail="The GEMINI_API_KEY is missing")
-   prompt = f"You are an anime expert. Given a descriptive text, which may be written in any language, return ONLY a JSON array of anime titles in romaji that match the description, the most likely first, up to {limit} titles. Do not add anything else: no explanations, no quotes, no additional text. Only the JSON array. Description: \n{description}"
+   prompt = f"You are an anime expert. Given a descriptive text, which may be written in any language, return ONLY a JSON array of up to {limit} anime that match the description, the most likely first. Each element is an object with two strings: \"romaji\" (the Japanese title in romaji) and \"english\" (the official English title, or an empty string if there is none). Do not add anything else: no explanations, no additional text. Description: \n{description}"
    headers = {"x-goog-api-key": GEMINI_API_KEY}
 
    # Models are tried in order, moving to the next one if the failure is
@@ -34,8 +38,10 @@ async def guess_titles(description: str, limit: int = 5) -> list[str]:
             res.raise_for_status()
             text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
             titles = json.loads(text)
-            if not isinstance(titles, list) or not all(isinstance(t, str) for t in titles):
-               raise ValueError("The response is not a list of strings")
+            if not isinstance(titles, list) or not all(
+               isinstance(t, dict) and isinstance(t.get("romaji"), str) for t in titles
+            ):
+               raise ValueError("The response is not a list of titles")
             return titles[:limit]
          except httpx.HTTPStatusError as e:
             logger.warning("Gemini: %s responded %s", model, e.response.status_code)

@@ -16,7 +16,7 @@
         <a href="#/" aria-label="Search">🔍</a>
         <a href="#/lists" aria-label="My lists">📚</a>
       </div>
-      <a href="#/login" aria-label="Log in" class="mt-auto">👤</a>
+      <a id="profile-link" href="#/login" aria-label="Log in" class="mt-auto">👤</a>
     </nav>
 
     <!-- The router renders here. -->
@@ -156,6 +156,21 @@
           </button>
         </form>
       </div>
+    </template>
+
+    <!-- Shown in #/login when there is a session (views/profile.ts). -->
+    <template id="profile-template">
+      <section class="flex flex-col items-center gap-3">
+        <div class="js-avatar text-8xl"></div>
+        <h2 class="js-name text-2xl font-bold"></h2>
+        <p class="js-since text-sm text-slate-500"></p>
+        <form class="js-avatar-form flex w-full max-w-lg gap-2">
+          <input name="avatar_url" type="url" maxlength="200" placeholder="Image URL (empty to remove)" aria-label="Picture URL" class="min-w-0 flex-1 rounded border px-2 py-1" />
+          <button type="submit" class="rounded bg-blue-500 px-4 py-1 text-white disabled:opacity-50">Save picture</button>
+        </form>
+        <p role="alert" class="js-message text-sm text-red-600"></p>
+        <button type="button" class="js-logout rounded bg-blue-500 px-4 py-1 text-white">Log out</button>
+      </section>
     </template>
 
     <!-- Details panel controls when logged in (views/tracking.ts). -->

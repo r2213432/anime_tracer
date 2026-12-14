@@ -1,7 +1,8 @@
 // Log in and sign up view (#/login). Uses the "login-template" template.
 // Network logic lives in auth.ts: this file only reads the forms, shows errors
 // and switches screens.
-import { login, signup, logout, getToken } from "../auth.js";
+import { login, signup, getToken } from "../auth.js";
+import { renderProfile, updateProfileLink } from "./profile.js";
 
 async function handleSubmit(
   event: Event,
@@ -42,18 +43,13 @@ export function renderLogin(container: HTMLElement): void {
   const loginForm = fragment.querySelector(".js-login") as HTMLFormElement;
   const signupForm = fragment.querySelector(".js-signup") as HTMLFormElement;
   if (getToken()) {
-    // Already logged in: only show the log out button.
-    const logoutBtn = document.createElement("button");
-    logoutBtn.textContent = "Log out";
-    logoutBtn.className = "rounded bg-blue-500 px-4 py-1 text-white";
-    logoutBtn.addEventListener("click", async () => {
-      await logout();
+    void renderProfile(container, () => {
       // We are already on #/login: assigning the same hash does not fire
-      // "hashchange", so the view is repainted by hand to show the forms.
+      // "hashchange", so the view and the sidebar are repainted by hand.
       container.replaceChildren();
       renderLogin(container);
+      void updateProfileLink();
     });
-    container.append(logoutBtn);
   } else {
     // No session: show the forms.
     loginForm.addEventListener("submit", (event) => handleSubmit(event, login));

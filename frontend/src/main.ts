@@ -4,6 +4,7 @@
 import { renderSearch } from "./views/search.js";
 import { renderLogin } from "./views/login.js";
 import { renderLists } from "./views/lists.js";
+import { updateProfileLink } from "./views/profile.js";
 const app = document.getElementById("app") as HTMLElement;
 
 // Hash router: whatever follows "#" never reaches the server, and changing it
@@ -15,6 +16,7 @@ const app = document.getElementById("app") as HTMLElement;
 function router(): void {
   const route = location.hash || "#/";
   app.replaceChildren();
+  void updateProfileLink();
   const parts = route.split("/");
   if (parts[1] === "anime" && parts[2]) {
     // This page does not exist yet.

@@ -1,6 +1,6 @@
 // Authentication controllers.
 
-import { findByName, findById, createUserWithDefaultLists } from "../repositories/users.repository.js";
+import { findByName, findById, createUserWithDefaultLists, updateAvatar } from "../repositories/users.repository.js";
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { config } from "../config.js";
@@ -94,4 +94,24 @@ export async function me(req, res) {
   const user = await findById(req.user.sub);
   if (!user) return res.status(404).json({code: 404, error: "user not found"});
   return res.status(200).json(user);
+}
+
+// Only http(s): other schemes (javascript:, data:) have no place in a picture URL.
+function isWebUrl(value) {
+  const url = URL.parse(value);
+  return url !== null && (url.protocol === "http:" || url.protocol === "https:");
+}
+
+// PATCH /me (protected)  { avatar_url }  -> the updated profile.
+// null or an empty string removes the picture. 200 characters is the column size.
+export async function updateMe(req, res) {
+  const value = req.body?.avatar_url;
+  if (value !== null && !isString(value)) {
+    return res.status(400).json({ code: 400, error: "avatar_url must be a string or null" });
+  }
+  const avatarUrl = value?.trim() || null;
+  if (avatarUrl && (avatarUrl.length > 200 || !isWebUrl(avatarUrl))) {
+    return res.status(400).json({ code: 400, error: "avatar_url must be an http(s) URL of up to 200 characters" });
+  }
+  return res.status(200).json(await updateAvatar(req.user.sub, avatarUrl));
 }

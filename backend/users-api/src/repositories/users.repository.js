@@ -46,3 +46,12 @@ export async function findById(id) {
   const queryResult = await query(`SELECT id, name, avatar_url, created_at FROM users WHERE id = $1`, [id]);
   return queryResult.rows[0];
 }
+
+// avatarUrl null removes the picture. Returns the row without password_hash.
+export async function updateAvatar(id, avatarUrl) {
+  const queryResult = await query(
+    `UPDATE users SET avatar_url = $2 WHERE id = $1 RETURNING id, name, avatar_url, created_at`,
+    [id, avatarUrl],
+  );
+  return queryResult.rows[0];
+}

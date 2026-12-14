@@ -13,6 +13,7 @@ export interface AuthUser {
   id: number;
   name: string;
   avatar_url?: string | null;
+  created_at?: string; // only sent by /me
 }
 
 // Expected response of /login and /signup.
@@ -73,4 +74,17 @@ export async function login(
 export async function logout(): Promise<void> {
   clearToken();
   
+}
+
+// GET /api/users/me
+export async function getMe(): Promise<AuthUser> {
+  return request<AuthUser>("/api/users/me");
+}
+
+// PATCH /api/users/me. An empty string removes the picture.
+export async function updateAvatar(avatarUrl: string): Promise<AuthUser> {
+  return request<AuthUser>("/api/users/me", {
+    method: "PATCH",
+    body: JSON.stringify({ avatar_url: avatarUrl }),
+  });
 }
