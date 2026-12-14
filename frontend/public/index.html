@@ -10,13 +10,13 @@
   <body class="flex min-h-screen bg-slate-100 text-slate-900">
     <!-- The sidebar stays OUTSIDE #app so the router does not wipe it. -->
     <nav
-      class="sticky top-0 flex h-screen w-16 flex-col items-center justify-between bg-slate-300 py-4"
+      class="sticky top-0 flex h-screen w-24 shrink-0 flex-col items-center gap-8 bg-slate-300 py-6 text-4xl"
     >
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-8">
         <a href="#/" aria-label="Search">🔍</a>
         <a href="#/lists" aria-label="My lists">📚</a>
       </div>
-      <a href="#/login" aria-label="Log in">👤</a>
+      <a href="#/login" aria-label="Log in" class="mt-auto">👤</a>
     </nav>
 
     <!-- The router renders here. -->
@@ -25,7 +25,7 @@
     <!-- Views clone these templates and find elements inside by js-* class or name. -->
 
     <template id="search-template">
-      <div class="grid gap-6 md:grid-cols-[1fr_20rem]">
+      <div class="grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section>
           <form class="flex gap-2">
             <input
@@ -72,7 +72,7 @@
 
          <template id="detail-template">
            <h2 class="js-title font-bold"></h2>
-           <img class="rounded object-cover" alt="" />
+           <img class="mx-auto my-3 rounded object-cover" alt="" />
            <!-- Slot for the save controls (tracking-template) -->
            <div class="js-tracking my-3"></div>
            <p class="js-description whitespace-pre-line"></p>
@@ -188,7 +188,7 @@
 
     <!-- "My lists" view (views/lists.ts): lists, their anime and the details panel. -->
     <template id="lists-template">
-      <div class="grid gap-6 md:grid-cols-[1fr_20rem]">
+      <div class="grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section>
           <div class="js-tabs flex flex-wrap gap-2"></div>
           <form class="js-new-list mt-3 flex gap-2">
