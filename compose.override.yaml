@@ -1,3 +1,4 @@
+# Compose lo carga solo: abre puertos para probar desde tu máquina.
 services:
   db:
     ports:
@@ -5,6 +6,3 @@ services:
   users-api:
     ports:
       - "3000:3000"
-  frontend:
-    volumes:
-      - ./frontend/public:/usr/share/nginx/html:ro

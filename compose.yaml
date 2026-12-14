@@ -47,6 +47,7 @@ services:
       PORT: 8000
       JWT_SECRET: ${JWT_SECRET}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
     expose:
       - "8000"
 

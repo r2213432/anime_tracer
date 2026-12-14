@@ -1,0 +1,9 @@
+# Solo para desarrollar el frontend (NO se carga solo):
+#   docker compose -f compose.yaml -f compose.override.yaml -f compose.dev.yaml up
+# Sirve tu carpeta frontend/public, así los cambios de "pnpm watch" y
+# "pnpm watch:css" se ven sin reconstruir la imagen. Necesita haber compilado
+# antes en frontend/ (pnpm install && pnpm build).
+services:
+  frontend:
+    volumes:
+      - ./frontend/public:/usr/share/nginx/html:ro
