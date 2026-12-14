@@ -3,9 +3,8 @@
 # Cómo verla: arranca el servicio y abre http://localhost:3000/docs
 # (o http://localhost:8080/api/users/docs a través del gateway).
 #
-# Auth y listas están completas. Progreso es todavía un esqueleto: sustituye
-# cada "TODO" mirando cómo están hechas las listas.
-# Comprueba el resultado en /docs (hay que reiniciar el servicio para verlo).
+# Comprueba los cambios en /docs (con docker: docker compose up -d --build
+# users-api, porque el yaml va dentro de la imagen).
 # En YAML manda la indentación: usa espacios, nunca tabuladores.
 
 openapi: 3.1.0
@@ -99,12 +98,6 @@ paths:
   #   $ref      "copia aquí" algo definido abajo, en components.
   #   security  marca que la ruta pide token; Swagger envía la cabecera
   #             Authorization cuando pulsas "Authorize" arriba.
-  #
-  # Pistas para progreso:
-  #   - Declara TODAS las respuestas de cada operación; míralas en el controlador.
-  #   - Un 204 solo lleva description, sin content.
-  #   - Los parámetros de ruta puestos a nivel de ruta (encima de get/put) valen
-  #     para todos sus métodos.
   /lists:
     get:
       tags: [lists]
@@ -237,39 +230,82 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  # ---------- Progreso (ya implementado: documéntalo mirando su controlador) ----------
+  # ---------- Progreso ----------
   /progress:
     get:
       tags: [progress]
       summary: Todo el progreso del usuario
+      description: Lo último actualizado primero. Sin progreso devuelve [].
       security: [{ bearerAuth: [] }]
-      # TODO: parameters con status ("in: query", "required: false") y un
-      #   schema string con "enum" de los cuatro estados.
+      parameters:
+        # "in: query" = va detrás del "?": /progress?status=watching
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/WatchStatus" }
       responses:
-        "200": { description: TODO } # array de Progress
+        "200":
+          description: Progreso de cada anime (puede estar vacío)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Progress" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
 
   /progress/{anilistId}:
-    # TODO: parameters (anilistId: entero, mínimo 1)
+    parameters:
+      - { $ref: "#/components/parameters/AnilistId" }
     get:
       tags: [progress]
       summary: Progreso de un anime
       security: [{ bearerAuth: [] }]
       responses:
-        "200": { description: TODO }
+        "200":
+          description: Progreso de ese anime
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Progress" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
     put:
       tags: [progress]
       summary: Crear o sustituir el progreso
+      description: >
+        Si no existe la fila la crea, y si existe la sustituye entera. Un campo
+        que no se envíe toma su valor por defecto, no conserva el anterior.
       security: [{ bearerAuth: [] }]
-      # TODO: requestBody. Los dos campos son opcionales pero el body no.
-      #   Indica "default" y "minimum" donde correspondan.
+      requestBody:
+        # El JSON es obligatorio, aunque puede ir vacío: {}
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                episodes_watched: { type: integer, minimum: 0, maximum: 2147483647, default: 0 }
+                status:
+                  $ref: "#/components/schemas/WatchStatus"
+                  default: watching
       responses:
-        "200": { description: TODO }
+        "200":
+          description: Progreso guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Progress" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
     delete:
       tags: [progress]
       summary: Borrar el progreso
       security: [{ bearerAuth: [] }]
       responses:
-        "204": { description: TODO }
+        "204": { description: Progreso borrado }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
 components:
   securitySchemes:
@@ -336,8 +372,17 @@ components:
       properties:
         anilist_id: { type: integer }
         added_at: { type: string, format: date-time }
-    # TODO: schema Progress, igual que ListItem: una propiedad por cada campo
-    #   que devuelve progress.repository.js.
+    # Definido una vez y usado en el filtro, en el body y en la respuesta.
+    WatchStatus:
+      type: string
+      enum: [watching, completed, paused, dropped]
+    Progress:
+      type: object
+      properties:
+        anilist_id: { type: integer }
+        episodes_watched: { type: integer, minimum: 0 }
+        status: { $ref: "#/components/schemas/WatchStatus" }
+        updated_at: { type: string, format: date-time }
     Error:
       type: object
       properties:

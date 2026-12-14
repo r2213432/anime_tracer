@@ -1,7 +1,7 @@
 // Pequeños helpers compartidos por los controladores.
 
 // Mayor valor de una columna INT de Postgres.
-const MAX_INT = 2_147_483_647;
+export const MAX_INT = 2_147_483_647;
 
 // Los parámetros de la URL llegan como texto. Devuelve un entero positivo que
 // quepa en un INT, o null (el controlador responde 400 en vez de que Postgres

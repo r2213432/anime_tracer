@@ -5,7 +5,7 @@
 // así que basta con filtrar siempre por user_id = req.user.sub.
 
 import { findProgress, deleteProgress as delete_progress, findAllProgress, upsertProgress as upsert_progress } from "../repositories/progress.repository.js";
-import { parsearId } from "../utils/http.js";
+import { parsearId, MAX_INT } from "../utils/http.js";
 
 // Valores permitidos de status: deben coincidir con el ENUM watch_status de init.sql.
 export const ESTADOS = ["watching", "completed", "paused", "dropped"];
@@ -47,7 +47,7 @@ export async function upsertProgress(req, res) {
   }
   let episodes = body.episodes_watched;
   if (episodes === undefined) episodes = 0;
-  if (!Number.isInteger(episodes) || episodes < 0) {
+  if (!Number.isInteger(episodes) || episodes < 0 || episodes > MAX_INT) {
     return res.status(400).json({code: 400, error: "episodes_watched inválido"});
   }
   let status = body.status;
