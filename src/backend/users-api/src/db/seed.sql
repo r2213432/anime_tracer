@@ -1,10 +1,10 @@
--- backend/users-api/src/db/seed.sql
+-- src/backend/users-api/src/db/seed.sql
 -- Test data for development. Do NOT use in production.
 --
 -- Safe to run repeatedly: it first deletes everything and resets the ids, so it
 -- always leaves the database in the same state.
 --
--- How to run it (from the repository root, with db up):
+-- How to run it (from the src/ folder, with db up):
 --   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backend/users-api/src/db/seed.sql
 --
 -- Users (password for all of them: 12345678)

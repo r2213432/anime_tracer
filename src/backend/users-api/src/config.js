@@ -13,7 +13,7 @@ function required(name) {
   if (!value) {
     throw new Error(
       `Missing environment variable ${name}. ` +
-      `Locally, check backend/users-api/.env; in Docker, the root .env.`
+      `Locally, check backend/users-api/.env; in Docker, the .env next to compose.yaml.`
     );
   }
   return value;

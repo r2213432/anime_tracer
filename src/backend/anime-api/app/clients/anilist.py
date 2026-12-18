@@ -1,7 +1,9 @@
 # AniList client: the ONLY code that knows how to talk to its GraphQL API.
 # The routers call these functions and receive Anime objects.
 import html
+import json
 import re
+import time
 
 from app.schemas import Anime
 import httpx
@@ -9,14 +11,48 @@ from fastapi import HTTPException
 
 ANILIST_URL = "https://graphql.anilist.co"
 
+# In-memory cache of AniList answers, to stay far below its limit (30 requests
+# per minute). It lives in this process only: it is lost when the container
+# restarts and it is not shared between replicas.
+CACHE_TTL_SECONDS = 15 * 60
+CACHE_MAX_ENTRIES = 500
+_cache: dict[str, tuple[float, dict]] = {}
+
+
+def _cache_get(key: str) -> dict | None:
+    entry = _cache.get(key)
+    if entry is None:
+        return None
+    stored_at, data = entry
+    if time.monotonic() - stored_at > CACHE_TTL_SECONDS:
+        del _cache[key]
+        return None
+    return data
+
+
+def _cache_set(key: str, data: dict) -> None:
+    if len(_cache) >= CACHE_MAX_ENTRIES:
+        # Dicts keep insertion order: the first key is the oldest entry.
+        del _cache[next(iter(_cache))]
+    _cache[key] = (time.monotonic(), data)
+
 
 async def _query(query: str, variables: dict) -> dict:
-    """Send a query and return the contents of "data"."""
+    """Send a query and return the contents of "data".
+
+    Successful answers are cached; errors are never cached.
+    """
+    key = query + json.dumps(variables, sort_keys=True)
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
     async with httpx.AsyncClient(timeout=10) as client:
         try:
             res = await client.post(ANILIST_URL, json={"query": query, "variables": variables})
             res.raise_for_status()
-            return res.json()["data"]
+            data = res.json()["data"]
+            _cache_set(key, data)
+            return data
         except httpx.HTTPStatusError as e:
             if e.response.status_code == 429:
                 raise HTTPException(status_code=429, detail="AniList request limit exceeded")

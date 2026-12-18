@@ -1,4 +1,5 @@
 # Frontend development only (not loaded automatically):
+#   (from the src/ folder)
 #   docker compose -f compose.yaml -f compose.override.yaml -f compose.dev.yaml up
 # Serves the local frontend/public folder, so "pnpm watch" and "pnpm watch:css"
 # changes show up without rebuilding the image. Requires a prior build in
