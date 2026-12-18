@@ -18,13 +18,17 @@ function currentUser(token: string): Promise<AuthUser> {
 }
 
 // The user's picture, or the default icon if there is none or it fails to load.
-function avatar(user: AuthUser | null, className: string): Node {
+// onError lets the caller tell the user why the icon is showing instead.
+function avatar(user: AuthUser | null, className: string, onError?: () => void): Node {
   if (!user?.avatar_url) return document.createTextNode("👤");
   const img = document.createElement("img");
   img.src = user.avatar_url;
   img.alt = user.name;
   img.className = `rounded-full object-cover ${className}`;
-  img.addEventListener("error", () => img.replaceWith("👤"));
+  img.addEventListener("error", () => {
+    img.replaceWith("👤");
+    onError?.();
+  });
   return img;
 }
 
@@ -64,7 +68,11 @@ export async function renderProfile(container: HTMLElement, onLogout: () => void
   const button = form.querySelector<HTMLButtonElement>("button")!;
 
   function show(user: AuthUser): void {
-    picture.replaceChildren(avatar(user, "h-32 w-32"));
+    picture.replaceChildren(
+      avatar(user, "h-32 w-32", () => {
+        message.textContent = "The picture could not be loaded. Check that the URL points directly to an image.";
+      }),
+    );
     input.value = user.avatar_url ?? "";
   }
 
